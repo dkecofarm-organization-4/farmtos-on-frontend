@@ -757,8 +757,11 @@ export function initEvents() {
         if (!Number.isFinite(rate) || rate < 0) return;
         candidate[key] = rate;
       }
+      if (!savePreference(STORAGE_KEYS.unitRates, candidate)) {
+        document.querySelector('#feedback').textContent = t('saveFailed');
+        return;
+      }
       state.unitRates = candidate;
-      savePreference(STORAGE_KEYS.unitRates, state.unitRates);
       addChange('unitRates');
       document.querySelector('#feedback').textContent = t('saved');
       return;
@@ -782,9 +785,13 @@ export function initEvents() {
       const opening = Number(values.get('openTime'));
       const closing = Number(values.get('closeTime'));
       if (!Number.isFinite(opening) || !Number.isFinite(closing) || opening <= 0 || closing <= 0) return;
-      state.timings[timingKey()] = { openTime: opening, closeTime: closing };
+      const timings = { ...state.timings, [timingKey()]: { openTime: opening, closeTime: closing } };
+      if (!savePreference(STORAGE_KEYS.timings, timings)) {
+        document.querySelector('#feedback').textContent = t('saveFailed');
+        return;
+      }
+      state.timings = timings;
       state.dirty = false;
-      savePreference(STORAGE_KEYS.timings, state.timings);
       addChange('timing');
       document.querySelector('#feedback').textContent = t('saved');
       return;
@@ -795,17 +802,22 @@ export function initEvents() {
       const values = new FormData(form);
       const quantity = values.has('quantity') ? Number(values.get('quantity')) : state.fert.quantity;
       if (!Number.isInteger(quantity) || quantity < 1) return;
-      state.fert = {
+      const policy = {
         ...state.fertDraft,
         zone: values.get('zone'),
         method: values.get('method') || state.fert.method,
         quantity,
         time: values.get('time') || state.fert.time,
       };
-      state.fertDraft = { ...state.fert };
-      state.policies[state.fert.zone] = state.fert;
+      const policies = { ...state.policies, [policy.zone]: policy };
+      if (!savePreference(STORAGE_KEYS.fertPolicies, policies)) {
+        document.querySelector('#feedback').textContent = t('saveFailed');
+        return;
+      }
+      state.fert = policy;
+      state.fertDraft = { ...policy };
+      state.policies = policies;
       state.dirty = false;
-      savePreference(STORAGE_KEYS.fertPolicies, state.policies);
       addChange('operation');
       if (document.querySelector('#workspace-0829 [data-supply-command]')) render();
       document.querySelector('#feedback').textContent = t('saved');
@@ -823,7 +835,10 @@ export function initEvents() {
           rule.min > rule.max,
       );
       if (!invalid) {
-        savePreference(STORAGE_KEYS.rulesPrefix + state.selected, houseRules());
+        if (!savePreference(STORAGE_KEYS.rulesPrefix + state.selected, houseRules())) {
+          document.querySelector('#feedback').textContent = t('saveFailed');
+          return;
+        }
         state.dirty = false;
         addChange('schedule');
       }
@@ -844,7 +859,10 @@ export function initEvents() {
           [t('vEffective'), esc(payload.effective)],
         ]),
         () => {
-          savePreference(STORAGE_KEYS.vPolicyPrefix + state.fert.zone, payload);
+          if (!savePreference(STORAGE_KEYS.vPolicyPrefix + state.fert.zone, payload)) {
+            document.querySelector('#v-policy-result').textContent = t('saveFailed');
+            return;
+          }
           addChange('vPlan');
           document.querySelector('#v-policy-result').textContent = t('saved');
         },
@@ -863,11 +881,15 @@ export function initEvents() {
         output.textContent = t('invalid');
         return;
       }
-      savePreference(STORAGE_KEYS.workspaceDecisionPrefix + state.selected, {
+      const decisionRecord = {
         decision,
         note,
         time: new Date().toISOString(),
-      });
+      };
+      if (!savePreference(STORAGE_KEYS.workspaceDecisionPrefix + state.selected, decisionRecord)) {
+        output.textContent = t('saveFailed');
+        return;
+      }
       if (decision !== '보류') {
         setProposal(decision === '기각' ? 'rejected' : 'approved');
       } else {
@@ -960,14 +982,12 @@ export function initEvents() {
         () => {
           if (scoreKey(group) !== key) return;
           const before = state.versionDrafts[key] || [];
-          state.versionDrafts[key] = [...before, { version, effective, rate, rows: edited }];
-          try {
-            localStorage.setItem(STORAGE_KEYS.scoreCriteria, JSON.stringify(state.versionDrafts));
-          } catch {
-            state.versionDrafts[key] = before;
-            output.textContent = '저장 실패 · 편집값 유지';
+          const versions = { ...state.versionDrafts, [key]: [...before, { version, effective, rate, rows: edited }] };
+          if (!savePreference(STORAGE_KEYS.scoreCriteria, versions)) {
+            output.textContent = t('saveFailed');
             return;
           }
+          state.versionDrafts = versions;
           addChange('criteria', `${active.version} → ${version} · ${effective}`);
           const destination = state.releaseDeferred;
           state.releaseDraft = null;
@@ -1013,14 +1033,8 @@ export function initEvents() {
         () => {
           if (!form.isConnected || key !== `${state.selected}/${id}/-`) return;
           const updated = { ...state.workspaceNotes, [key]: edited };
-          try {
-            localStorage.setItem(STORAGE_KEYS.workspaceNotes, JSON.stringify(updated));
-          } catch {
-            output.textContent = finalText(
-              '저장 실패 · 입력값 유지',
-              'Save failed · edits retained',
-              'Сохранение не удалось · ввод сохранён',
-            );
+          if (!savePreference(STORAGE_KEYS.workspaceNotes, updated)) {
+            output.textContent = t('saveFailed');
             return;
           }
           state.workspaceNotes[key] = edited;
@@ -1064,8 +1078,12 @@ export function initEvents() {
         output.textContent = String(matches.length);
         return;
       }
-      state.workspaceNotes[form.dataset.wsEdit] = Object.fromEntries(new FormData(form));
-      savePreference(STORAGE_KEYS.workspaceNotes, state.workspaceNotes);
+      const notes = { ...state.workspaceNotes, [form.dataset.wsEdit]: Object.fromEntries(new FormData(form)) };
+      if (!savePreference(STORAGE_KEYS.workspaceNotes, notes)) {
+        output.textContent = t('saveFailed');
+        return;
+      }
+      state.workspaceNotes = notes;
       output.textContent = t('saved');
     }
   });

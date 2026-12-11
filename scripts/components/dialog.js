@@ -43,6 +43,22 @@ export function closeDialog(restore = true) {
   if (restore && old?.source?.isConnected) old.source.focus();
 }
 
+function saveDialogValues(key, value) {
+  if (savePreference(key, value)) {
+    closeDialog(false);
+    return true;
+  }
+  const form = document.querySelector('#dialog-form');
+  let output = form.querySelector('output');
+  if (!output) {
+    output = document.createElement('output');
+    output.setAttribute('aria-live', 'polite');
+    form.append(output);
+  }
+  output.textContent = t('saveFailed');
+  return false;
+}
+
 export function confirmAction(key, body, accept, source) {
   openDialog(
     key,
@@ -106,9 +122,11 @@ export function showField(source) {
       ['ok', 'draft'],
     ],
     (value, form) => {
-      closeDialog(value !== 'ok');
-      if (value !== 'ok') return;
-      state.fieldRecords = [
+      if (value !== 'ok') {
+        closeDialog();
+        return;
+      }
+      const records = [
         {
           result: form.get('result'),
           note: form.get('note'),
@@ -118,7 +136,8 @@ export function showField(source) {
         },
         ...state.fieldRecords,
       ].slice(0, 20);
-      savePreference(STORAGE_KEYS.fieldRecords, state.fieldRecords);
+      if (!saveDialogValues(STORAGE_KEYS.fieldRecords, records)) return;
+      state.fieldRecords = records;
       addChange('fieldReport');
       hooks.render();
     },
@@ -147,9 +166,9 @@ export function editRecipe(source) {
       if (!state.control || !Number.isFinite(ec) || !Number.isFinite(ph) || ec <= 0 || ph < 0 || ph > 14) {
         return;
       }
-      closeDialog(false);
-      state.recipes[id] = { ec, ph };
-      savePreference(STORAGE_KEYS.recipes, state.recipes);
+      const recipes = { ...state.recipes, [id]: { ec, ph } };
+      if (!saveDialogValues(STORAGE_KEYS.recipes, recipes)) return;
+      state.recipes = recipes;
       addChange('editRecipe', `${id} · ${recipeText(before)} → ${recipeText(state.recipes[id])}`);
       hooks.render();
     },
@@ -229,9 +248,9 @@ export function editMapping(device, source) {
         document.querySelector('#map-feedback').textContent = t('duplicateChannel');
         return;
       }
-      closeDialog(false);
-      state.assignments[key] = next;
-      savePreference(STORAGE_KEYS.mapping, state.assignments);
+      const assignments = { ...state.assignments, [key]: next };
+      if (!saveDialogValues(STORAGE_KEYS.mapping, assignments)) return;
+      state.assignments = assignments;
       addChange('editMapping', `${key} · ${old} → ${next}`);
       hooks.render();
     },
@@ -265,9 +284,9 @@ export function editDevice(source) {
       if (!state.control || raw === null || raw === '' || !Number.isFinite(value) || value < min || value > max) {
         return;
       }
-      closeDialog(false);
-      state.devicePolicies[target] = { value };
-      savePreference(STORAGE_KEYS.devicePolicies, state.devicePolicies);
+      const policies = { ...state.devicePolicies, [target]: { value } };
+      if (!saveDialogValues(STORAGE_KEYS.devicePolicies, policies)) return;
+      state.devicePolicies = policies;
       addChange('editPolicy', `${target} · ${previous ?? '—'} → ${value} ${unit}`);
       hooks.render();
     },
@@ -305,8 +324,7 @@ export function qualityFeedback(source) {
       const ec = Number(form.get('ec'));
       const ph = Number(form.get('ph'));
       if (!Number.isFinite(ec) || !Number.isFinite(ph) || ec < 0 || ph < 0 || ph > 14) return;
-      closeDialog(false);
-      savePreference(STORAGE_KEYS.qualityPrefix + h.zone, { ec, ph, time: clockTime() });
+      if (!saveDialogValues(STORAGE_KEYS.qualityPrefix + h.zone, { ec, ph, time: clockTime() })) return;
       addChange('qualityFeedback', `${h.zone} · EC ${ec} · pH ${ph}`);
       hooks.render();
     },

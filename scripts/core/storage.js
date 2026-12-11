@@ -38,7 +38,8 @@ export function readPreference(key, fallback) {
 export function savePreference(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Ignore storage quota or privacy mode errors
+    return false;
   }
 }

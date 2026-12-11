@@ -182,6 +182,7 @@ export const words = {
   timezone: ['농장 시간대', 'Farm time zone', 'Часовой пояс хозяйства'],
   unitCount: ['관리 온실', 'Greenhouses managed', 'Управляемые теплицы'],
   draft: ['시안 값 저장', 'Save demo values', 'Сохранить демо-настройки'],
+  saveFailed: ['이 브라우저에 저장하지 못했습니다.', 'Could not save in this browser.', 'Не удалось сохранить в этом браузере.'],
   saved: [
     '이 브라우저에 예시 설정을 저장했습니다.',
     'Demo settings saved in this browser.',
