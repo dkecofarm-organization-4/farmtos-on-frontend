@@ -239,7 +239,20 @@
     check(find('.ws-native').innerText.includes(t('savedStrategy')), 'Completed copy result was hidden');
     check(!find(thirdHouse).checked && values.has(destinationKey), 'Completed copy left an invalid retry state');
 
-    result.textContent = 'PASS';
+    const { workspaceNavigate } = await import('../scripts/router.js');
+    const { workspaceDefinitions } = await import('../scripts/data/workspaces.js');
+    const ids = Object.keys(workspaceDefinitions).map(Number);
+    check(ids.length === 53, 'Unexpected workspace count');
+    for (const language of [0, 1, 2]) {
+      for (const house of [1, 2, 3]) {
+        Object.assign(state, { language, selected: house });
+        for (const id of ids) {
+          workspaceNavigate(id);
+          check(find('#workspace-0829 h1').textContent.trim(), `Empty workspace: ${id}`);
+        }
+      }
+    }
+    result.textContent = 'PASS: alarm round trip, unsaved changes, failed save and retry, strategy copy retries, 477 workspace entries';
   } catch (error) {
     result.textContent = `FAIL: ${error.stack}`;
   } finally {
