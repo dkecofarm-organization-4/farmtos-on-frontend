@@ -154,6 +154,47 @@
     const timing = JSON.parse(values.get(STORAGE_KEYS.timings))['2/vent1/west'];
     check(timing.openTime === 36 && timing.closeTime === 40, 'Save and leave lost the timing draft');
 
+    click('#nav [data-page="irrigation"]');
+    click('[data-ws-screen="33"]');
+    const recipeField = '[data-release-config="33"] input[name="레시피명"]';
+    const recipeKey = find(recipeField).form.dataset.configKey;
+    function selectRecipe(id) {
+      const select = find('#recipe-select');
+      if (!select.closest('details').open) click('.ws-native > summary');
+      select.value = id;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function expectRecipe(id, fieldValue) {
+      check(!app.querySelector('dialog[open]'), 'Unexpected recipe dialog');
+      check(find('#recipe-select').value === id, 'Unexpected selected recipe');
+      check(find(recipeField).value === fieldValue, 'Unexpected recipe name');
+    }
+    selectRecipe('B');
+    expectRecipe('B', '');
+    edit('discard recipe edit', recipeField);
+    selectRecipe('A');
+    choose('cancel');
+    expectRecipe('B', 'discard recipe edit');
+    selectRecipe('A');
+    choose('discard');
+    expectRecipe('A', '');
+
+    edit('saved recipe name', recipeField);
+    rejectedKey = STORAGE_KEYS.workspaceNotes;
+    selectRecipe('B');
+    choose('save');
+    choose('ok');
+    expectRecipe('A', 'saved recipe name');
+    check(find(recipeField).form.querySelector('output').textContent === t('saveFailed'),
+      'Missing recipe save error');
+    rejectedKey = null;
+    selectRecipe('B');
+    choose('save');
+    choose('ok');
+    expectRecipe('B', 'saved recipe name');
+    const recipeHistory = JSON.parse(values.get(STORAGE_KEYS.releaseApplies))[recipeKey];
+    check(recipeHistory.after['레시피명'] === 'saved recipe name', 'Missing saved recipe history');
+
     result.textContent = 'PASS';
   } catch (error) {
     result.textContent = `FAIL: ${error.stack}`;

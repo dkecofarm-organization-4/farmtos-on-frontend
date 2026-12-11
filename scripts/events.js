@@ -510,8 +510,12 @@ export function initEvents() {
     const el = e.target;
 
     if (el.id === 'recipe-select') {
-      state.recipeId = el.value;
-      render();
+      const recipe = el.value;
+      el.value = state.recipeId;
+      guardNavigation(el, () => {
+        state.recipeId = recipe;
+        render();
+      });
       return;
     }
     if (el.id === 'access-state') {
