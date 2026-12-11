@@ -3,6 +3,7 @@ import test from 'node:test';
 import { initEvents } from '../scripts/events.js';
 import { state, timingKey } from '../scripts/core/state.js';
 import { editRecipe } from '../scripts/components/dialog.js';
+import { aiCurrent, aiId, aiUpdate } from '../scripts/views/ai.js';
 import { hooks } from '../scripts/core/hooks.js';
 import { locales, t } from '../scripts/core/i18n.js';
 import { savePreference, STORAGE_KEYS } from '../scripts/core/storage.js';
@@ -211,6 +212,46 @@ test('further settings edits wait for the previous history write and retain thei
   assert.equal(latest.before.name, 'first');
   assert.equal(latest.after.name, 'second');
   assert.equal(state.releaseDraft, null);
+});
+
+test('AI review and execution only advance and add history after persistence succeeds', (context) => {
+  const { blocked, values, writes } = storageFixture(context, STORAGE_KEYS.aiLedger);
+  state.control = true;
+  state.aiLedger = {};
+  state.changes = [];
+
+  assert.equal(aiUpdate('modified'), 'invalid');
+  assert.equal(aiUpdate('accepted'), 'invalid');
+  assert.equal(aiUpdate('approved', 'reviewed'), 'saveFailed');
+  assert.deepEqual(aiCurrent(), { decision: 'review', execution: 'idle', events: [] });
+  assert.deepEqual(state.changes, []);
+  assert.deepEqual(writes, []);
+
+  blocked.clear();
+  assert.equal(aiUpdate('approved', 'reviewed'), 'saved');
+  const approved = JSON.parse(values.get(STORAGE_KEYS.aiLedger))[aiId()];
+  assert.equal(approved.decision, 'approved');
+  assert.equal(approved.execution, 'queued');
+  assert.deepEqual(aiCurrent(), approved);
+  assert.deepEqual(approved.events.map(({ key, note }) => [key, note]), [['approved', 'reviewed']]);
+
+  blocked.add(STORAGE_KEYS.aiLedger);
+  assert.equal(aiUpdate('blocked'), 'invalid');
+  assert.equal(aiUpdate('blocked', 'precheck'), 'saveFailed');
+  assert.deepEqual(aiCurrent(), approved);
+  assert.equal(state.changes.length, 1);
+  assert.deepEqual(writes, [STORAGE_KEYS.aiLedger, STORAGE_KEYS.changes]);
+
+  blocked.clear();
+  assert.equal(aiUpdate('blocked', 'precheck'), 'saved');
+  const stopped = JSON.parse(values.get(STORAGE_KEYS.aiLedger))[aiId()];
+  assert.equal(stopped.decision, 'approved');
+  assert.equal(stopped.execution, 'blocked');
+  assert.deepEqual(stopped.events.map(({ key, note }) => [key, note]), [
+    ['blocked', 'precheck'], ['approved', 'reviewed'],
+  ]);
+  assert.deepEqual(aiCurrent(), stopped);
+  assert.equal(state.changes.length, 2);
 });
 
 test('an unavailable storage backend reports a failed write', (testContext) => {

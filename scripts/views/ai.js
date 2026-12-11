@@ -84,20 +84,22 @@ export function aiUpdate(key, note = '') {
   const old = aiCurrent();
   const id = aiId();
   const isDecision = ['approved', 'modified', 'held', 'rejected'].includes(key);
-  if (!state.control) return false;
-  if (isDecision && (!['review', 'held'].includes(old.decision) || (key === 'modified' && !note))) {
-    return false;
-  }
-  if (!isDecision && !aiTransitions[old.execution]?.includes(key)) return false;
+  if (!state.control || (['modified', 'blocked', 'unknown'].includes(key) && !note)) return 'invalid';
+  if (isDecision && !['review', 'held'].includes(old.decision)) return 'invalid';
+  if (!isDecision && !aiTransitions[old.execution]?.includes(key)) return 'invalid';
   const time = new Date().toISOString();
-  state.aiLedger[id] = {
-    decision: isDecision ? key : old.decision,
-    execution: isDecision ? (['approved', 'modified'].includes(key) ? 'queued' : 'idle') : key,
-    events: [{ key, note, time }, ...old.events],
+  const ledger = {
+    ...state.aiLedger,
+    [id]: {
+      decision: isDecision ? key : old.decision,
+      execution: isDecision ? (['approved', 'modified'].includes(key) ? 'queued' : 'idle') : key,
+      events: [{ key, note, time }, ...old.events],
+    },
   };
-  savePreference(STORAGE_KEYS.aiLedger, state.aiLedger);
+  if (!savePreference(STORAGE_KEYS.aiLedger, ledger)) return 'saveFailed';
+  state.aiLedger = ledger;
   addChange('ai', `${id} · ${aiLabel(key)}`);
-  return true;
+  return 'saved';
 }
 
 export function aiWorkspace(id, nav) {

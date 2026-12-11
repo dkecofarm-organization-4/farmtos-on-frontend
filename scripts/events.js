@@ -812,8 +812,9 @@ export function initEvents() {
       e.preventDefault();
       const key = e.submitter?.value;
       const note = String(new FormData(form).get('note') || '').trim();
-      if (((key === 'blocked' || key === 'unknown') && !note) || !aiUpdate(key, note)) {
-        form.querySelector('output').textContent = t('invalid');
+      const result = aiUpdate(key, note);
+      if (result !== 'saved') {
+        form.querySelector('output').textContent = t(result);
         return;
       }
       render();

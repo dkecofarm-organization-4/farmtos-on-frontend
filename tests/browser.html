@@ -323,6 +323,42 @@
     click('[data-release-config="43"] button[type="reset"]');
 
     const { workspaceNavigate } = await import('../scripts/router.js');
+    if (!state.control) {
+      click('#nav [data-page="login"]');
+      click('#control-access');
+      choose('ok');
+    }
+    click('#nav [data-page="ai"]');
+    click('[data-ws-screen="9"]');
+    const proposal = find('[data-release-ai]').value;
+    function failAndRetryAi(form, action, note) {
+      const button = `${form} [value="${action}"]`;
+      const ledgerBefore = values.get(STORAGE_KEYS.aiLedger);
+      const changesBefore = values.get(STORAGE_KEYS.changes);
+      const summaryBefore = find('#workspace-0829 .ws-block table').textContent;
+      edit(note, `${form} textarea`);
+      rejectedKey = STORAGE_KEYS.aiLedger;
+      click(button);
+      check(find(`${form} output`).textContent === t('saveFailed'), 'Missing AI storage error');
+      check(find(`${form} textarea`).value === note, 'AI storage failure cleared the note');
+      check(find('#workspace-0829 .ws-block table').textContent === summaryBefore, 'Failed AI action changed the summary');
+      check(values.get(STORAGE_KEYS.aiLedger) === ledgerBefore, 'Failed AI action changed the saved ledger');
+      check(values.get(STORAGE_KEYS.changes) === changesBefore, 'Failed AI action was logged');
+      rejectedKey = null;
+      click(button);
+      const saved = JSON.parse(values.get(STORAGE_KEYS.aiLedger))[proposal];
+      check(saved.events.filter(event => event.key === action && event.note === note).length === 1,
+        'Retry must record the AI action exactly once');
+      return saved;
+    }
+    const approved = failAndRetryAi('[data-ai-review]', 'approved', 'Reviewed before approval');
+    check(approved.decision === 'approved' && approved.execution === 'queued', 'Approval was not queued');
+    check(find('[data-ai-review] [value="approved"]').disabled, 'Saved approval can be submitted again');
+    click('[data-ws-screen="8"]');
+    const accepted = failAndRetryAi('[data-ai-execution]', 'accepted', 'Execution acknowledged');
+    check(accepted.execution === 'accepted' && accepted.events.length === 2, 'Unexpected execution history');
+    find('[data-ai-execution] [value="completed"]');
+
     const { workspaceDefinitions } = await import('../scripts/data/workspaces.js');
     const ids = Object.keys(workspaceDefinitions).map(Number);
     check(ids.length === 53, 'Unexpected workspace count');
@@ -335,7 +371,7 @@
         }
       }
     }
-    result.textContent = 'PASS: alarm round trip, same-screen drafts, save and copy retries, 477 workspace entries';
+    result.textContent = 'PASS: alarm round trip, same-screen drafts, save and copy retries, AI persistence, 477 workspace entries';
   } catch (error) {
     result.textContent = `FAIL: ${error.stack}`;
   } finally {
