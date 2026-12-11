@@ -1059,7 +1059,8 @@ export function initEvents() {
         };
         state.workspaceFilters[workspaceFilterKey(id)] = criteria;
         const matches = wsFilteredRows(id, criteria.from, criteria.to, criteria.query);
-        form.nextElementSibling.innerHTML = wsRowsTable(id, matches);
+        const results = document.getElementById(form.getAttribute('aria-controls'));
+        results.innerHTML = wsRowsTable(id, matches);
         output.textContent = String(matches.length);
         return;
       }

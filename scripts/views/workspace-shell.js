@@ -120,6 +120,7 @@ export function wsRows(id) {
       .filter((job) => job.area === 'vent' && job.house === state.selected)
       .map((job, sourceIndex) => ({
         sourceIndex,
+        status: job.status,
         date: job.date,
         row:
           id === 35
@@ -162,9 +163,9 @@ export function wsRowsTable(id, list) {
     .join('')}</tbody></table></div>${list.length ? '' : wsEmpty()}`;
 }
 
-export function wsFilter(id) {
+function wsFilterForm(id) {
   const f = state.workspaceFilters[workspaceFilterKey(id)] || { from: '', to: '', query: '' };
-  return `<form class="ws-tools" data-ws-filter="${id}"><label>${workspaceLabel(
+  return `<form class="ws-tools" data-ws-filter="${id}" aria-controls="ws-results-${id}"><label>${workspaceLabel(
     '시작일',
     'From',
     'С',
@@ -180,15 +181,19 @@ export function wsFilter(id) {
     '조회',
     'Search',
     'Найти',
-  )}</button><output aria-live="polite"></output></form><div data-ws-results>${wsRowsTable(
+  )}</button><output aria-live="polite"></output></form>`;
+}
+
+function wsFilterResults(id) {
+  const f = state.workspaceFilters[workspaceFilterKey(id)] || {};
+  return `<div data-ws-results id="ws-results-${id}">${wsRowsTable(
     id,
     wsFilteredRows(id, f.from, f.to, f.query),
   )}</div>`;
 }
 
-export function wsHistory(id) {
-  if (id === 22 || id === 39) return wsFilter(id);
-  return [35, 36, 37, 45].includes(id) ? wsFilter(id) : wsRowsTable(id, wsRows(id));
+export function wsFilter(id) {
+  return wsFilterForm(id) + wsFilterResults(id);
 }
 
 export function wsActionsFor(id, title) {
@@ -219,14 +224,17 @@ export function wsActionsFor(id, title) {
   return '';
 }
 
-export function wsBlock(id, title, index) {
+export function wsBlock(id, title, index, kind) {
   let body = wsActionsFor(id, title);
   if ([15, 16].includes(id) && /결로 영향/.test(title)) body = condensationTrend();
   if (!body) {
-    if (index === 1 && wsFields[id]) body = releaseSettings(id, wsTitle(id));
+    if (kind === 'filter') body = wsFilterForm(id);
+    else if (kind === 'results') body = wsFilterResults(id);
+    else if (kind === 'failures') body = wsRowsTable(id, wsRows(id).filter((item) => item.status === 'failed'));
+    else if (index === 1 && wsFields[id]) body = releaseSettings(id, wsTitle(id));
     else if (/추이|추세|분포|변화 그래프/.test(title)) body = wsChart(id);
     else if (/조회|검색/.test(title)) body = wsFilter(id);
-    else if (/목록|이력/.test(title)) body = wsHistory(id);
+    else if (/목록|이력/.test(title)) body = wsRowsTable(id, wsRows(id));
     else if (/흐름/.test(title)) {
       const steps =
         id === 32
@@ -301,7 +309,7 @@ export function workspaceMarkup(id, group) {
       : ''
   }${wsDataLegend()}<div class="ws-metrics">${metrics}</div><div class="ws-layout">${
     id === 44 ? operationsOverview() : ''
-  }${def.blocks.map((title, index) => wsBlock(id, title, index)).join('')}${
+  }${def.blocks.map(({ title, kind }, index) => wsBlock(id, title, index, kind)).join('')}${
     id === 44
       ? `<section class="ws-block"><h2>결로 위험</h2>${condensationTrend(
           true,
