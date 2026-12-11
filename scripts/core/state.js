@@ -53,7 +53,7 @@ export const state = {
   timings: readPreference(STORAGE_KEYS.timings, {}),
   assignments: readPreference(STORAGE_KEYS.mapping, {}),
   devicePolicies: readPreference(STORAGE_KEYS.devicePolicies, {}),
-  copyResults: [],
+  lastCopyAttempt: null,
   channel: 'west',
 
   // Fertigation & recipes

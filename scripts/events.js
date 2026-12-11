@@ -288,7 +288,7 @@ export function initEvents() {
         state.supplyScreenId = null;
         state.current = route;
         if (selectedHouse) state.selected = +selectedHouse;
-        if (state.current === 'strategyCopy') state.copyResults = [];
+        if (state.current === 'strategyCopy') state.lastCopyAttempt = null;
         if (state.current === 'irrigation') {
           state.activeFert = 'overview';
           usePolicy(data[state.selected - 1].zone);

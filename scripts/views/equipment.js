@@ -227,11 +227,15 @@ export function strategyView() {
 
 export function strategyCopy() {
   const source = readPreference(STORAGE_KEYS.rulesPrefix + state.selected, null);
+  const attempt = state.lastCopyAttempt;
+  const results = attempt?.sourceId === state.selected ? attempt.results : [];
   const targets = data.filter((house) => house.id !== state.selected && house.devices.includes('vent'));
   const targetRows = targets
     .map(
       (house) =>
-        `<label class="font-option"><input type="checkbox" name="copy-house" value="${house.id}">${name(
+        `<label class="font-option"><input type="checkbox" name="copy-house" value="${house.id}" ${
+          results.some((result) => result.id === house.id && !result.saved) ? 'checked' : ''
+        }>${name(
           house.id,
         )} · ${t('vent')}</label>`,
     )
@@ -248,28 +252,32 @@ export function strategyCopy() {
         )}</legend><div class="font-choices">${targetRows}</div></fieldset><div class="actions device-actions"><button type="submit" class="btn primary" ${
           state.control ? '' : 'disabled'
         }>${t('previewCopy')}</button></div><output id="feedback" aria-live="polite"></output></form>`);
-  const result = state.copyResults.length
+  const result = results.length
     ? subPanel(
         t('copyResult'),
-        rows(state.copyResults.map((id) => [`${name(id)} · ${t('vent')}`, t('savedStrategy')])),
+        rows(results.map(({ id, saved }) => [
+          `${name(id)} · ${t('vent')}`,
+          t(saved ? 'savedStrategy' : 'saveFailed'),
+        ])),
       )
     : '';
   return btn('schedule', 'schedule') + heading('strategyCopy') + subPanel(t('copyScope'), body) + result;
 }
 
 export function planCopy(e) {
+  const sourceId = state.selected;
   const payload = new FormData(e.target);
   const destinations = [...new Set(payload.getAll('copy-house').map(Number))].filter(
-    (id) => id !== state.selected && data.some((h) => h.id === id && h.devices.includes('vent')),
+    (id) => id !== sourceId && data.some((h) => h.id === id && h.devices.includes('vent')),
   );
-  const source = readPreference(STORAGE_KEYS.rulesPrefix + state.selected, null);
+  const source = readPreference(STORAGE_KEYS.rulesPrefix + sourceId, null);
   if (!state.control || !source || !destinations.length) {
     document.querySelector('#feedback').textContent = t('chooseTarget');
     return;
   }
   const body =
     rows([
-      [t('copyFrom'), `${name(state.selected)} · ${t('vent')}`],
+      [t('copyFrom'), `${name(sourceId)} · ${t('vent')}`],
       [t('copyScope'), t('onlySchedule')],
     ]) +
     scopedTable(
@@ -288,13 +296,14 @@ export function planCopy(e) {
     body,
     () => {
       if (!state.control) return;
-      for (const id of destinations) {
+      const results = destinations.map((id) => {
         const clone = source.map((rule) => ({ ...rule }));
-        state.rulesByHouse.set(id, clone);
-        savePreference(STORAGE_KEYS.rulesPrefix + id, clone);
-      }
-      state.copyResults = destinations;
-      addChange('strategyCopy');
+        const saved = savePreference(STORAGE_KEYS.rulesPrefix + id, clone);
+        if (saved) state.rulesByHouse.set(id, clone);
+        return { id, saved };
+      });
+      state.lastCopyAttempt = { sourceId, results };
+      if (results.some((item) => item.saved)) addChange('strategyCopy');
       hooks.render();
     },
     e.submitter,

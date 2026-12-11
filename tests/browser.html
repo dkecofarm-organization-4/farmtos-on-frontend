@@ -115,6 +115,7 @@
     expectScreen('시스템 가동환경', '2동');
     check(find(configField).value === 'new config', 'Saved config was not restored');
 
+    const { state } = await import('../scripts/core/state.js');
     const { STORAGE_KEYS } = await import('../scripts/core/storage.js');
     const { t } = await import('../scripts/core/i18n.js');
     click('.ws-native > summary');
@@ -194,6 +195,47 @@
     expectRecipe('B', 'saved recipe name');
     const recipeHistory = JSON.parse(values.get(STORAGE_KEYS.releaseApplies))[recipeKey];
     check(recipeHistory.after['레시피명'] === 'saved recipe name', 'Missing saved recipe history');
+
+    function openCopyFromHouse(house) {
+      click('#nav [data-page="dashboard"]');
+      click(`[data-select-house="${house}"]`);
+      click('#nav [data-page="equipment"]');
+      click('[data-ws-screen="1"]');
+      click('[data-integrity="copy"]');
+      choose('strategyCopy');
+      click('.ws-native > summary');
+      check(find('.scope-tag').textContent.includes(`${house}동`), 'Copy opened for the wrong source');
+      find('#copy-plan');
+    }
+    for (const house of [1, 2]) {
+      values.set(STORAGE_KEYS.rulesPrefix + house, JSON.stringify(state.rulesByHouse.get(house)));
+    }
+    const destinationKey = STORAGE_KEYS.rulesPrefix + 3;
+    const secondHouse = '#copy-plan input[value="2"]';
+    const thirdHouse = '#copy-plan input[value="3"]';
+    const previewCopy = '#copy-plan button[type="submit"]';
+    openCopyFromHouse(1);
+    click(secondHouse);
+    click(thirdHouse);
+    click(previewCopy);
+    rejectedKey = destinationKey;
+    choose('ok');
+    rejectedKey = null;
+    check(!find(secondHouse).checked, 'Successful destination was selected for retry');
+    check(find(thirdHouse).checked, 'Failed destination was lost for the original source');
+    check(find('.ws-native').textContent.includes(t('savedStrategy')), 'Missing successful copy result');
+    check(find('.ws-native').textContent.includes(t('saveFailed')), 'Missing copy failure result');
+    openCopyFromHouse(2);
+    check(!app.querySelector('#copy-plan input:checked'), 'Copy carried a target over from another source');
+    check(!find('.ws-native').textContent.includes(t('copyResult')), 'Copy showed results from another source');
+    click(previewCopy);
+    check(find('#copy-plan output').textContent === t('chooseTarget'), 'Copy proceeded without a selected target');
+    check(!values.has(destinationKey), 'Unexpected write to the failed destination');
+    click(thirdHouse);
+    click(previewCopy);
+    choose('ok');
+    check(find('.ws-native').textContent.includes(t('savedStrategy')), 'Completed copy result was hidden');
+    check(!find(thirdHouse).checked && values.has(destinationKey), 'Completed copy left an invalid retry state');
 
     result.textContent = 'PASS';
   } catch (error) {
