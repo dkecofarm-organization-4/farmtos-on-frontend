@@ -115,6 +115,36 @@
     expectScreen('시스템 가동환경', '2동');
     check(find(configField).value === 'new config', 'Saved config was not restored');
 
+    const { STORAGE_KEYS } = await import('../scripts/core/storage.js');
+    const { t } = await import('../scripts/core/i18n.js');
+    click('.ws-native > summary');
+    for (const [fieldName, value] of [['openTime', '36'], ['closeTime', '40']]) {
+      const selector = `#timing [name="${fieldName}"]`;
+      edit(value, selector);
+      find(selector).dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const configSave = '[data-release-config="42"] button.primary';
+    const configStatus = '[data-release-config="42"] output';
+    const configKey = find(configField).form.dataset.configKey;
+    function expectTimingDraft() {
+      check(find('.ws-native').open, 'Saving config closed the timing panel');
+      check(find('#timing [name="openTime"]').value === '36', 'Saving config lost the opening time');
+      check(find('#timing [name="closeTime"]').value === '40', 'Saving config lost the closing time');
+    }
+    edit('save alongside timing', configField);
+    click(configSave);
+    choose('ok');
+    expectTimingDraft();
+    check(find(configStatus).textContent === t('saved'), 'Missing config save confirmation');
+    const configRecord = JSON.parse(values.get(STORAGE_KEYS.releaseApplies))[configKey];
+    const configTime = new Date(configRecord.at).toLocaleString(document.documentElement.lang);
+    check(find('[data-release-history]').textContent.includes(configTime), 'Missing config history time');
+    click('.global-alert');
+    choose('save');
+    expectScreen('발생 알람', '2동');
+    const timing = JSON.parse(values.get(STORAGE_KEYS.timings))['2/vent1/west'];
+    check(timing.openTime === 36 && timing.closeTime === 40, 'Save and leave lost the timing draft');
+
     result.textContent = 'PASS';
   } catch (error) {
     result.textContent = `FAIL: ${error.stack}`;

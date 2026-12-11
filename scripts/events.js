@@ -40,7 +40,7 @@ import {
 import { planCopy } from './views/equipment.js';
 import { supplyCommand } from './views/irrigation.js';
 import { aiProposals, aiId, aiCurrent, setProposal, aiUpdate } from './views/ai.js';
-import { changeDisplayLanguage } from './views/settings.js';
+import { changeDisplayLanguage, releaseHistoryTable } from './views/settings.js';
 import { wsTitle, wsFilteredRows, wsRowsTable } from './views/workspace-shell.js';
 import { render, vNavigate, workspaceNavigate, openAlarm, returnFromAlarm } from './router.js';
 
@@ -938,15 +938,14 @@ export function initEvents() {
             return;
           }
           state.workspaceNotes[key] = edited;
+          for (const field of form.querySelectorAll('input[name]')) field.defaultValue = field.value;
           state.applyHistory[key] = { at: new Date().toISOString(), before: old, after: edited };
           savePreference(STORAGE_KEYS.releaseApplies, state.applyHistory);
           addChange('systemConfig', `${wsTitle(id)} · ${changed.join(', ')}`);
           state.releaseDraft = null;
+          form.parentElement.querySelector('[data-release-history]').innerHTML = releaseHistoryTable(state.applyHistory[key]);
+          output.textContent = t('saved');
           if (destination) destination();
-          else {
-            render();
-            document.querySelector('[data-release-config] output')?.append(t('saved'));
-          }
         },
         source,
       );

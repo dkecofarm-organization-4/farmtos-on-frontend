@@ -150,30 +150,27 @@ export function settings() {
   return heading('settings') + tabs(systemTabs, state.activeSettings, 'system') + content[state.activeSettings] + extra;
 }
 
+export function releaseHistoryTable(record) {
+  if (!record) return '';
+  return wsTable(
+    [t('result'), t('supplyTime')],
+    [
+      [
+        finalText('로컬 저장 완료', 'Saved locally', 'Сохранено локально'),
+        new Date(record.at).toLocaleString(locales[state.language]),
+      ],
+      [finalText('장치 적용 미확인', 'Device application unconfirmed', 'Применение не подтверждено'), '—'],
+    ],
+  );
+}
+
 export function releaseSettings(id, title) {
   const fields = wsFields[id];
   const key = `${state.selected}/${id}/-`;
   const saved = state.workspaceNotes[key] || {};
-  const prior = state.applyHistory[key];
 
   return `<section><p><strong>${name(state.selected)}</strong> · ${title}</p>
-    ${
-      prior
-        ? wsTable(
-            [t('result'), t('supplyTime')],
-            [
-              [
-                finalText('로컬 저장 완료', 'Saved locally', 'Сохранено локально'),
-                new Date(prior.at).toLocaleString(locales[state.language]),
-              ],
-              [
-                finalText('장치 적용 미확인', 'Device application unconfirmed', 'Применение не подтверждено'),
-                '—',
-              ],
-            ],
-          )
-        : ''
-    }
+    <div data-release-history>${releaseHistoryTable(state.applyHistory[key])}</div>
     <form class="ws-form" data-release-config="${id}" data-config-key="${key}">${fields
     .map((field) => {
       const type = configTypes.find(([matcher]) => matcher.test(field))?.[1] || 'text';
