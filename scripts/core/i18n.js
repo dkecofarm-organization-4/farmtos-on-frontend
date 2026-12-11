@@ -183,6 +183,11 @@ export const words = {
   unitCount: ['관리 온실', 'Greenhouses managed', 'Управляемые теплицы'],
   draft: ['시안 값 저장', 'Save demo values', 'Сохранить демо-настройки'],
   saveFailed: ['이 브라우저에 저장하지 못했습니다.', 'Could not save in this browser.', 'Не удалось сохранить в этом браузере.'],
+  historySaveFailed: [
+    '설정은 저장했습니다. 적용 이력을 다시 기록하려면 저장을 다시 누르세요.',
+    'Settings saved. Select save again to retry recording the change history.',
+    'Настройки сохранены. Нажмите «Сохранить» ещё раз, чтобы повторить запись истории.',
+  ],
   saved: [
     '이 브라우저에 예시 설정을 저장했습니다.',
     'Demo settings saved in this browser.',

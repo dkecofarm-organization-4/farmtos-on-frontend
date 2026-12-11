@@ -279,6 +279,7 @@ function handleVAction(source) {
 }
 
 export function initEvents() {
+  const pendingConfigHistory = new Map();
   document.addEventListener('click', (e) => {
     const page = e.target.closest('[data-page]');
     if (page) {
@@ -912,9 +913,28 @@ export function initEvents() {
       const old = state.workspaceNotes[key] || {};
       const edited = Object.fromEntries(new FormData(form));
       const changed = Object.keys(edited).filter((field) => String(old[field] ?? '') !== edited[field]);
+      const saveHistory = (record) => {
+        const history = { ...state.applyHistory, [key]: record };
+        if (!savePreference(STORAGE_KEYS.releaseApplies, history)) {
+          pendingConfigHistory.set(key, record);
+          return false;
+        }
+        pendingConfigHistory.delete(key);
+        state.applyHistory = history;
+        form.parentElement.querySelector('[data-release-history]').innerHTML = releaseHistoryTable(record);
+        return true;
+      };
+      const finishSave = () => {
+        output.textContent = t('saved');
+        if (destination) destination();
+      };
+      const pending = pendingConfigHistory.get(key);
       if (!changed.length) {
         state.releaseDraft = null;
-        if (destination) destination();
+        if (pending) {
+          if (saveHistory(pending)) finishSave();
+          else output.textContent = t('historySaveFailed');
+        } else if (destination) destination();
         else output.textContent = finalText('변경된 값 없음', 'No changes', 'Изменений нет');
         return;
       }
@@ -932,20 +952,21 @@ export function initEvents() {
           ),
         () => {
           if (!form.isConnected || key !== `${state.selected}/${id}/-`) return;
+          if (pending && !saveHistory(pending)) {
+            output.textContent = t('saveFailed');
+            return;
+          }
           const updated = { ...state.workspaceNotes, [key]: edited };
           if (!savePreference(STORAGE_KEYS.workspaceNotes, updated)) {
             output.textContent = t('saveFailed');
             return;
           }
-          state.workspaceNotes[key] = edited;
+          state.workspaceNotes = updated;
           for (const field of form.querySelectorAll('input[name]')) field.defaultValue = field.value;
-          state.applyHistory[key] = { at: new Date().toISOString(), before: old, after: edited };
-          savePreference(STORAGE_KEYS.releaseApplies, state.applyHistory);
           addChange('systemConfig', `${wsTitle(id)} · ${changed.join(', ')}`);
           state.releaseDraft = null;
-          form.parentElement.querySelector('[data-release-history]').innerHTML = releaseHistoryTable(state.applyHistory[key]);
-          output.textContent = t('saved');
-          if (destination) destination();
+          if (saveHistory({ at: new Date().toISOString(), before: old, after: edited })) finishSave();
+          else output.textContent = t('historySaveFailed');
         },
         source,
       );

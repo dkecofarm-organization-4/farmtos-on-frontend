@@ -136,6 +136,15 @@
     choose('ok');
     expectTimingDraft();
     check(find(configStatus).textContent === t('saved'), 'Missing config save confirmation');
+    edit('retry alongside timing', configField);
+    rejectedKey = STORAGE_KEYS.releaseApplies;
+    click(configSave);
+    choose('ok');
+    check(find(configStatus).textContent === t('historySaveFailed'), 'Missing history retry message');
+    rejectedKey = null;
+    click(configSave);
+    expectTimingDraft();
+    check(find(configStatus).textContent === t('saved'), 'Missing history retry confirmation');
     const configRecord = JSON.parse(values.get(STORAGE_KEYS.releaseApplies))[configKey];
     const configTime = new Date(configRecord.at).toLocaleString(document.documentElement.lang);
     check(find('[data-release-history]').textContent.includes(configTime), 'Missing config history time');
