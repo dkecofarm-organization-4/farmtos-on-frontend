@@ -1,0 +1,227 @@
+/* Workspace-0829 layout, charts, score bars, and release overview */
+.graph {
+  width: 100%;
+  height: 180px;
+  display: block;
+  margin-top: 12px;
+}
+
+.graph text {
+  fill: #405a69;
+  font-family: system-ui, sans-serif;
+  font-size: 0.88235rem;
+}
+
+#workspace-0829 h1 {
+  font-size: 1.78rem;
+  margin: 0.55rem 0;
+}
+
+#workspace-0829 h2 {
+  font-size: 1.24rem;
+  margin: 0 0 0.65rem;
+}
+
+.ws-nav,
+.ws-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.4rem;
+  margin: 0.65rem 0;
+}
+
+.ws-nav button[aria-current="page"] {
+  background: #176249;
+  color: #fff;
+  border-color: #176249;
+}
+
+.ws-metrics,
+.ws-layout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0.65rem 0;
+  align-items: stretch;
+}
+
+.ws-metric,
+.ws-block {
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--ws-line);
+  border-radius: 0.65rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.ws-metric strong {
+  display: block;
+  font-size: 1.9rem;
+  line-height: 1.18;
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+
+.ws-block.wide {
+  grid-column: span 2;
+}
+
+.ws-block.full {
+  grid-column: 1 / -1;
+}
+
+.ws-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ws-table td,
+.ws-table th {
+  padding: 0.42rem;
+  text-align: start;
+  border-bottom: 1px solid var(--ws-line);
+}
+
+.ws-scroll {
+  overflow-x: auto;
+}
+
+.ws-tools label,
+.ws-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ws-tools input,
+.ws-form input,
+.ws-form textarea,
+.ws-tools select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.35rem;
+  border: 1px solid var(--ws-line);
+  border-radius: 0.35rem;
+  background: #fff;
+}
+
+.ws-form {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.ws-form fieldset {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.ws-form textarea {
+  width: 100%;
+}
+
+.ws-empty {
+  padding: 0.65rem;
+  background: var(--ws-fill);
+  border-radius: 0.4rem;
+  margin: 0.35rem 0;
+}
+
+.ws-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--ws-fill);
+  border-radius: 0.4rem;
+}
+
+.ws-chart text {
+  font: 16px system-ui;
+  fill: #345263;
+}
+
+.ws-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  padding: 0;
+}
+
+.ws-steps li {
+  border: 1px solid var(--ws-line);
+  border-radius: 0.4rem;
+  padding: 0.4rem;
+}
+
+.ws-native {
+  margin: 0.8rem 0;
+}
+
+.ws-native summary {
+  cursor: pointer;
+  padding: 0.45rem;
+  font-weight: 650;
+}
+
+.ws-states span {
+  padding: 0.22rem 0.44rem;
+  border: 1px solid var(--ws-line);
+  border-radius: 0.35rem;
+}
+
+/* Trend charts and score bars */
+.trend-figure {
+  margin: 1rem 0 0;
+}
+
+.trend-figure figcaption {
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.trend-key,
+.score-bars > div {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.score-bars > div {
+  padding: 0.35rem 0;
+}
+
+.score-bars > div > span:first-child {
+  min-width: 10rem;
+}
+
+.score-bars meter {
+  width: min(20rem, 100%);
+}
+
+.trend-key {
+  padding: 0.4rem 0;
+  font-size: 0.85rem;
+}
+
+/* Release overview cards */
+.release-overview {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.release-alert {
+  border-color: #b96044;
+  background: #fff7f2;
+}
+
+.release-overview .ws-block p {
+  margin: 0.4rem 0;
+}

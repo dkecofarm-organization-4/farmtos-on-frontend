@@ -1,0 +1,80 @@
+/* Base reset, typography, and focus styles */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f2f5f1;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select {
+  min-height: 44px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 3px solid #126598;
+  outline-offset: 3px;
+}
+
+h1 {
+  font-size: 1.88235em;
+  font-weight: 800;
+  line-height: 1.17;
+  margin: 22px 0 10px;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  font-size: 1.25em;
+  margin: 18px 0 10px;
+}
+
+h3 {
+  font-size: 1.17647em;
+  line-height: 1.25;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 6px 0;
+}
+
+output {
+  display: block;
+  margin: 8px 0;
+  color: #145037;
+  font-weight: 700;
+}
+
+.muted {
+  color: #405a69;
+}
+
+.demo {
+  font-size: 0.88em;
+}
+
+.compact {
+  margin: 0;
+}
+
+.subhead {
+  margin: 12px 0;
+}

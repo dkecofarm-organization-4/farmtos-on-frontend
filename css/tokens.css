@@ -1,0 +1,18 @@
+/* Design tokens & root theme variables */
+:root {
+  font: 17px/1.45 "Noto Sans KR", "Noto Sans", system-ui, sans-serif;
+  color: #172b26;
+  background: #f2f5f1;
+  --nav: #112b2b;
+  --green: #176449;
+  --line: #d9e3dc;
+  --card: 320px;
+  --alert: #842d18;
+}
+
+#workspace-0829 {
+  --ws-ink: #102b3e;
+  --ws-line: #ccd9df;
+  --ws-fill: #f3f7f9;
+  color: var(--ws-ink);
+}

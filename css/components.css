@@ -1,0 +1,413 @@
+/* Reusable UI components: cards, panels, forms, tables, buttons, dialogs */
+.card,
+.panel,
+.notice {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.card,
+.panel {
+  border-radius: 11px;
+  box-shadow: 0 2px 4px #1a382409;
+}
+
+.card {
+  block-size: calc(var(--card) + var(--card-extra, 0px));
+  display: grid;
+  grid-template-rows: minmax(48px, auto) minmax(0, 1fr) auto;
+  gap: 7px;
+  padding: 16px;
+}
+
+.card > div {
+  min-width: 0;
+}
+
+.card > div:nth-child(2) {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.card .actions {
+  justify-content: flex-start;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+.card-header h3 {
+  min-width: 0;
+}
+
+.card-header [data-card-more] {
+  flex: none;
+  max-width: 52%;
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--green);
+  font-size: 0.88em;
+  font-weight: 750;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.card-header [data-card-more]:hover,
+.card-header [data-card-more]:focus-visible {
+  background: #e2f1ea;
+}
+
+.panel {
+  margin: 12px 0;
+}
+
+.notice {
+  background: #fff0e9;
+  border-color: #dcb2a0;
+  color: #6e2b19;
+  margin: 12px 0;
+}
+
+.notice p {
+  max-width: 80ch;
+}
+
+.pill {
+  font-size: 0.84em;
+  font-weight: 750;
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #e2f1ea;
+  color: #14532d;
+  border: 1px solid #c2dacb;
+}
+
+.pill.warn {
+  background: #ffe7db;
+  color: #842d18;
+}
+
+.metric {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.metric small {
+  display: block;
+  color: #405a69;
+}
+
+.metric b {
+  display: block;
+  font-size: clamp(1.1rem, 2.1vw, 1.8rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+}
+
+.rows {
+  padding: 0;
+  margin: 6px 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  gap: 7px;
+  justify-content: space-between;
+  border-bottom: 1px solid #e1e9ec;
+  padding: 5px 0;
+  min-width: 0;
+}
+
+.rows li span,
+.rows li strong {
+  overflow-wrap: anywhere;
+}
+
+.rows li strong {
+  text-align: end;
+}
+
+.rows button {
+  min-height: 44px;
+}
+
+.btn,
+select,
+input {
+  border: 1px solid #8fa9af;
+  border-radius: 7px;
+  background: #fff;
+  padding: 7px 11px;
+}
+
+.btn[disabled] {
+  opacity: 0.58;
+  cursor: default;
+}
+
+.primary {
+  background: #176249;
+  border-color: #176249;
+  color: #fff;
+  font-weight: 700;
+}
+
+.danger {
+  border: 2px solid #9b3527;
+  color: #842d18;
+  font-weight: 750;
+}
+
+.danger:disabled {
+  opacity: 0.6;
+}
+
+.large button,
+.large select {
+  min-height: 48px;
+}
+
+.device-actions {
+  justify-content: flex-start;
+}
+
+.device-actions button {
+  min-height: 48px;
+}
+
+.v-actions {
+  margin-block: 10px;
+}
+
+.rule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rule {
+  display: grid;
+  gap: 7px;
+}
+
+.rule label {
+  display: grid;
+  gap: 3px;
+}
+
+.rule select,
+.rule input {
+  width: 100%;
+  min-width: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0;
+}
+
+.form-grid label {
+  display: grid;
+  gap: 5px;
+}
+
+.form-grid input,
+.form-grid select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.table-scroll {
+  overflow: auto;
+}
+
+.table-scroll .history {
+  min-width: 28em;
+}
+
+.history {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history th,
+.history td {
+  text-align: start;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+  vertical-align: -0.13em;
+  color: var(--green);
+  margin-inline-end: 0.4em;
+}
+
+.nav .icon,
+.brand .icon {
+  color: #90dfb8;
+}
+
+.pill .icon,
+.primary .icon {
+  color: inherit;
+}
+
+.icon-label {
+  display: inline;
+}
+
+.global-alert {
+  border-color: #aa583e;
+  color: #842d18;
+  font-weight: 750;
+}
+
+.run-state {
+  border-left: 4px solid var(--green);
+}
+
+.operation-notice {
+  margin-top: 12px;
+}
+
+.font-levels {
+  border: 0;
+  margin: 0;
+  padding: 10px 0 0;
+  min-width: 0;
+}
+
+.font-levels legend {
+  font-weight: 750;
+  margin: 8px 0 0;
+}
+
+.font-choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.font-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #8fa9af;
+  border-radius: 8px;
+  min-height: 48px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+
+.font-option:has(input:checked) {
+  border: 2px solid var(--green);
+  background: #e2f1ea;
+}
+
+.font-option small {
+  display: block;
+}
+
+.font-option input {
+  accent-color: var(--green);
+  flex: none;
+}
+
+/* Modal dialog */
+dialog {
+  color: #172b26;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  max-width: min(650px, calc(100vw - 26px));
+  width: 100%;
+  padding: 23px;
+  max-height: 88vh;
+  overflow: auto;
+}
+
+dialog::backdrop {
+  background: #102837af;
+}
+
+dialog h2 {
+  margin: 0 0 12px;
+}
+
+dialog form {
+  display: grid;
+  gap: 12px;
+}
+
+dialog textarea {
+  width: 100%;
+  min-height: 90px;
+  font: inherit;
+  padding: 8px;
+  border: 1px solid #8fa9af;
+  border-radius: 7px;
+}
+
+#action-dialog {
+  max-height: calc(100dvh - 2rem);
+  max-width: min(48rem, calc(100vw - 1.5rem));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+#action-dialog h2 {
+  overflow-wrap: anywhere;
+}
+
+#action-dialog .actions {
+  flex-wrap: wrap;
+}
+
+#action-dialog :is(input, select, textarea) {
+  max-width: 100%;
+}
+
+#action-dialog .ws-scroll {
+  max-width: 100%;
+}
+
+.integrity-examples {
+  margin: 0.8rem 0;
+}
+
+.integrity-examples summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
+}
+
+.integrity-examples label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}

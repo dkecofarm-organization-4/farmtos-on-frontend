@@ -1,0 +1,141 @@
+/* Responsive breakpoints */
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+
+  .grid,
+  .rule-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  button,
+  select {
+    min-height: 48px;
+  }
+
+  .device-actions button {
+    min-height: 56px;
+  }
+
+  .font-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .font-option {
+    min-height: 56px;
+  }
+
+  .card-header [data-card-more] {
+    min-height: 48px;
+  }
+
+  .ws-metrics,
+  .ws-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ws-block.wide {
+    grid-column: span 1;
+  }
+
+  #workspace-0829 button,
+  #workspace-0829 input,
+  #workspace-0829 select {
+    min-height: 48px;
+  }
+
+  .ws-tools .danger {
+    min-height: 56px;
+  }
+
+  .release-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .app {
+    display: block;
+  }
+
+  .rail {
+    padding: 12px;
+  }
+
+  .brand {
+    margin: 0 0 8px;
+  }
+
+  .nav {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .nav button {
+    padding: 6px 9px;
+    min-height: 48px;
+  }
+
+  main {
+    padding: 12px;
+  }
+
+  .grid,
+  .rule-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history {
+    font-size: 0.88em;
+  }
+
+  .font-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .metric b {
+    font-size: 1.25rem;
+  }
+
+  .top .actions {
+    justify-content: flex-start;
+  }
+
+  .ws-metrics,
+  .ws-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ws-block.wide {
+    grid-column: 1 / -1;
+  }
+
+  .ws-tools label {
+    min-width: 0;
+  }
+
+  .release-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .release-overview .btn,
+  [data-supply-command],
+  #workspace-0829 .danger {
+    min-height: 52px;
+  }
+}
