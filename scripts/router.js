@@ -202,6 +202,9 @@ export function render() {
   const group = workspaceGroup();
   const inspectingVent = state.current === 'ventDetail' && state.equipmentKind === 'vent';
   if (state.selected !== 2 || (group !== 'events' && !inspectingVent)) state.alarmOrigin = null;
+  const previousPanel = document.querySelector('#view > .ws-native');
+  const configDraft = state.releaseDraft?.isConnected ? state.releaseDraft : null;
+  const timingDraft = state.dirty ? previousPanel?.querySelector('#timing') : null;
   renderBase();
   const id = workspaceId();
   if (!id || !workspaceGroups[group]) return;
@@ -209,6 +212,8 @@ export function render() {
   const view = document.querySelector('#view');
   const original = document.createElement('details');
   original.className = 'ws-native';
+  original.dataset.workspaceKey = `${state.selected}/${state.current}/${id}`;
+  const sameWorkspace = previousPanel?.dataset.workspaceKey === original.dataset.workspaceKey;
   const label = document.createElement('summary');
   label.textContent = workspaceLabel(
     'V1 조작·설정 및 상세',
@@ -219,7 +224,8 @@ export function render() {
   const hasCopyResults = state.current === 'strategyCopy' && state.lastCopyAttempt?.sourceId === state.selected;
   const showControls = state.dirty || state.current === 'ventDetail' ||
     (state.current === 'irrigation' && ['delivery', 'operation'].includes(state.activeFert));
-  original.open = hasCopyResults || (showControls && !!view.querySelector('form,button[data-command]'));
+  original.open = hasCopyResults ||
+    (sameWorkspace ? previousPanel.open : showControls && !!view.querySelector('form,button[data-command]'));
 
   const scope = view.firstElementChild;
   const nodes = Array.from(view.childNodes);
@@ -239,6 +245,16 @@ export function render() {
     !(id === 52 && state.current === 'ventDetail')
   ) {
     view.append(original);
+  }
+
+  // Reattach only the unsaved editors. Other controls keep their freshly rendered state.
+  if (sameWorkspace && configDraft?.dataset.configKey) {
+    const replacement = view.querySelector('[data-release-config]');
+    if (replacement?.dataset.configKey === configDraft.dataset.configKey) replacement.replaceWith(configDraft);
+  }
+  if (sameWorkspace && timingDraft) {
+    const replacement = original.querySelector('#timing');
+    if (replacement?.dataset.timingKey === timingDraft.dataset.timingKey) replacement.replaceWith(timingDraft);
   }
 }
 

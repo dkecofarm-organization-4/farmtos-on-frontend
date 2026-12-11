@@ -94,7 +94,7 @@ export function settings() {
           ['west', 'east'],
           state.channel,
           true,
-        )}</select></label><form id="timing"><div class="form-grid">${['openTime', 'closeTime']
+        )}</select></label><form id="timing" data-timing-key="${timingKey()}"><div class="form-grid">${['openTime', 'closeTime']
           .map(
             (key) =>
               `<label>${t(key)}<input type="number" name="${key}" min="1" required value="${

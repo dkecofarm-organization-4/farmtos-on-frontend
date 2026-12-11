@@ -232,12 +232,95 @@
     click(previewCopy);
     check(find('#copy-plan output').textContent === t('chooseTarget'), 'Copy proceeded without a selected target');
     check(!values.has(destinationKey), 'Unexpected write to the failed destination');
+    const openingTarget = '[data-release-config="1"] input';
+    const originalCopyNotes = values.get(STORAGE_KEYS.workspaceNotes);
+    edit('37', openingTarget);
     click(thirdHouse);
     click(previewCopy);
     choose('ok');
     check(find('.ws-native').open, 'Completed copy results were collapsed');
     check(find('.ws-native').innerText.includes(t('savedStrategy')), 'Completed copy result was hidden');
     check(!find(thirdHouse).checked && values.has(destinationKey), 'Completed copy left an invalid retry state');
+
+    function expectDraft(selector, value, originalNotes, action) {
+      check(find(selector).value === value, `${action} lost the config draft`);
+      check(find('.ws-native').open, `${action} closed the open details panel`);
+      check(values.get(STORAGE_KEYS.workspaceNotes) === originalNotes, `${action} saved an unrelated draft`);
+    }
+    function openDetails() {
+      if (!find('.ws-native').open) click('.ws-native > summary');
+    }
+    expectDraft(openingTarget, '37', originalCopyNotes, 'Strategy copy');
+    click('#nav [data-page="dashboard"]');
+    choose('cancel');
+    expectDraft(openingTarget, '37', originalCopyNotes, 'Keep editing');
+    click('#nav [data-page="dashboard"]');
+    choose('discard');
+    click('[data-select-house="1"]');
+    click('#nav [data-page="equipment"]');
+    click('[data-ws-screen="1"]');
+    check(find(openingTarget).value === '', 'Discarded opening target leaked into another greenhouse');
+
+    click('#nav [data-page="irrigation"]');
+    click('[data-ws-screen="33"]');
+    openDetails();
+    edit('recipe draft during EC edit', recipeField);
+    click('[data-dialog="editRecipe"]');
+    edit('2.41', '#dialog-form [name="ec"]');
+    choose('ok');
+    expectDraft(recipeField, 'recipe draft during EC edit', originalCopyNotes, 'Recipe EC update');
+    check(find('.ws-native').innerText.includes('2.41'), 'New recipe EC is missing');
+    click('[data-release-config="33"] button[type="reset"]');
+
+    click('#nav [data-page="settings"]');
+    click('[data-ws-screen="41"]');
+    openDetails();
+    const accountField = '[data-release-config="41"] input';
+    edit('account draft', accountField);
+    const role = find('#demo-role');
+    role.value = 'installer';
+    role.dispatchEvent(new Event('change', { bubbles: true }));
+    expectDraft(accountField, 'account draft', originalCopyNotes, 'Role change');
+    check(find('#demo-role').value === 'installer', 'New role is missing');
+    click('[data-release-config="41"] button[type="reset"]');
+
+    click('[data-ws-screen="42"]');
+    openDetails();
+    edit('zone draft during mapping', configField);
+    const originalTimings = values.get(STORAGE_KEYS.timings);
+    const timingSelector = '#timing [name="openTime"]';
+    edit('51', timingSelector);
+    find(timingSelector).dispatchEvent(new Event('change', { bubbles: true }));
+    edit('57', '#timing [name="closeTime"]');
+    find('#timing [name="closeTime"]').dispatchEvent(new Event('change', { bubbles: true }));
+    click('[data-map="vent"]');
+    edit('DO-87', '#dialog-form [name="assignment"]');
+    choose('ok');
+    expectDraft(configField, 'zone draft during mapping', originalCopyNotes, 'Equipment mapping');
+    check(find('[data-map="vent"]').parentElement.innerText.includes('DO-87'), 'New equipment mapping is missing');
+    check(find(timingSelector).value === '51' && find('#timing [name="closeTime"]').value === '57',
+      'Equipment mapping lost a timing draft');
+    check(values.get(STORAGE_KEYS.timings) === originalTimings, 'Equipment mapping saved the timing draft');
+    click(configSave);
+    choose('ok');
+    click('#timing button.primary');
+    const mappedConfig = JSON.parse(values.get(STORAGE_KEYS.workspaceNotes))['1/42/-'];
+    const mappedTiming = JSON.parse(values.get(STORAGE_KEYS.timings))['1/vent1/west'];
+    check(mappedConfig[find(configField).name] === 'zone draft during mapping', 'Restored config could not be saved');
+    check(mappedTiming.openTime === 51 && mappedTiming.closeTime === 57, 'Restored timing could not be saved');
+
+    click('[data-ws-screen="43"]');
+    openDetails();
+    const tempTarget = '[data-release-config="43"] input';
+    const previousOperatingNotes = values.get(STORAGE_KEYS.workspaceNotes);
+    edit('32', tempTarget);
+    click('#installed');
+    expectDraft(tempTarget, '32', previousOperatingNotes, 'Disabling fertigation');
+    check(!app.querySelector('#nav [data-page="irrigation"]'), 'Removed equipment remained in navigation');
+    click('#installed');
+    expectDraft(tempTarget, '32', previousOperatingNotes, 'Enabling fertigation');
+    find('#nav [data-page="irrigation"]');
+    click('[data-release-config="43"] button[type="reset"]');
 
     const { workspaceNavigate } = await import('../scripts/router.js');
     const { workspaceDefinitions } = await import('../scripts/data/workspaces.js');
@@ -252,7 +335,7 @@
         }
       }
     }
-    result.textContent = 'PASS: alarm round trip, unsaved changes, failed save and retry, strategy copy retries, 477 workspace entries';
+    result.textContent = 'PASS: alarm round trip, same-screen drafts, save and copy retries, 477 workspace entries';
   } catch (error) {
     result.textContent = `FAIL: ${error.stack}`;
   } finally {
