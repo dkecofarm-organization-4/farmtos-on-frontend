@@ -21,7 +21,7 @@ import {
   vActions,
   vGo,
 } from '../components/ui.js';
-import { openDialog, closeDialog, deferNavigation } from '../components/dialog.js';
+import { guardNavigation } from '../components/dialog.js';
 
 export function inputOutputMap() {
   const h = data[state.selected - 1];
@@ -205,36 +205,6 @@ export function changeDisplayLanguage(field) {
     hooks.render();
     document.querySelector(`#${id}`)?.focus();
   };
-  if (state.releaseDraft?.isConnected) {
-    field.value = header ? String(state.language) : displayNames[state.language];
-    const form = state.releaseDraft;
-    state.releaseDeferred = null;
-    openDialog(
-      'editing',
-      rows([[t('actionTarget'), name(state.selected)]]),
-      [
-        ['cancel', 'keep'],
-        ['discard', 'discard'],
-        ['save', 'saveLeave'],
-      ],
-      (choice) => {
-        closeDialog();
-        if (choice === 'discard') {
-          state.releaseDraft = null;
-          apply();
-        } else if (choice === 'save') {
-          state.releaseDeferred = apply;
-          form.requestSubmit();
-        }
-      },
-      field,
-    );
-    return;
-  }
-  if (state.dirty) {
-    field.value = header ? String(state.language) : displayNames[state.language];
-    deferNavigation(field, apply);
-    return;
-  }
-  apply();
+  field.value = header ? String(state.language) : displayNames[state.language];
+  guardNavigation(field, apply);
 }

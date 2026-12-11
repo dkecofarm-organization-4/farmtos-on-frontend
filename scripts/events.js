@@ -1,13 +1,12 @@
 /**
- * Centralized delegated event handlers (capture & bubble) for the entire application.
+ * Delegated event handlers for application actions and navigation.
  */
-import { readPreference, savePreference, STORAGE_KEYS } from './core/storage.js';
+import { savePreference, STORAGE_KEYS } from './core/storage.js';
 import {
   state,
   houseRules,
   deviceKey,
   timingKey,
-  permitLeave,
   usePolicy,
   addChange,
   inFlight,
@@ -20,14 +19,14 @@ import {
 } from './core/state.js';
 import { t, finalText } from './core/i18n.js';
 import { num, name, esc, clockTime, dateToday, actionTarget } from './core/format.js';
-import { data, fontLevels, demoRoles, makeRules } from './data/greenhouses.js';
+import { data, fontLevels, demoRoles } from './data/greenhouses.js';
 import { scoreSpecs, scoreVersions, scoreBasis } from './data/scores.js';
 import { rows, wsTable } from './components/ui.js';
 import {
   openDialog,
   closeDialog,
   confirmAction,
-  deferNavigation,
+  guardNavigation,
   showField,
   editRecipe,
   startBatch,
@@ -113,9 +112,7 @@ function handleVAction(source) {
     return;
   }
   if (action === 'alert' || action === 'alarm') {
-    const navigate = () => openAlarm(action === 'alert' ? 'events' : 'vAlarm');
-    if (state.dirty) deferNavigation(source, navigate);
-    else navigate();
+    openAlarm(action === 'alert' ? 'events' : 'vAlarm');
     return;
   }
   if (action === 'return' && state.alarmOrigin) {
@@ -281,115 +278,57 @@ function handleVAction(source) {
   }
 }
 
-function resetDirtyBuffers() {
-  if (state.dirty) {
-    state.rulesByHouse.set(
-      state.selected,
-      readPreference(STORAGE_KEYS.rulesPrefix + state.selected, makeRules()),
-    );
-    state.fertDraft = { ...state.fert };
-  }
-  state.dirty = false;
-}
-
 export function initEvents() {
-  // Capture-phase: guard unsaved releaseDraft forms before navigation
-  document.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target.closest(
-        '[data-ws-screen],[data-page],[data-vaction],[data-ws-display],[data-select-house],[data-score-back]',
-      );
-      if (!target || !state.releaseDraft?.isConnected) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const form = state.releaseDraft;
-      openDialog(
-        'editing',
-        rows([[t('actionTarget'), name(state.selected)]]),
-        [
-          ['cancel', 'keep'],
-          ['discard', 'discard'],
-          ['save', 'saveLeave'],
-        ],
-        (choice) => {
-          closeDialog();
-          if (choice === 'discard') {
-            state.releaseDraft = null;
-            target.click();
-          } else if (choice === 'save') {
-            state.releaseDeferred = target;
-            form.requestSubmit();
-          }
-        },
-        target,
-      );
-    },
-    true,
-  );
-
-  // Capture-phase: clear workspaceReturn when switching top-level routes
-  document.addEventListener(
-    'click',
-    (event) => {
-      if (event.target.closest('[data-vaction=alert],[data-vaction=return]')) return;
-      if (event.target.closest('[data-page],[data-device],[data-vaction],[data-tab]')) {
-        state.supplyScreenId = null;
-      }
-    },
-    true,
-  );
-
-  // Bubble-phase: unified click handler
   document.addEventListener('click', (e) => {
     const page = e.target.closest('[data-page]');
     if (page) {
-      if (!permitLeave()) {
-        deferNavigation(e.target, () => e.target.click());
-        return;
-      }
-      resetDirtyBuffers();
-      state.current = page.dataset.page;
-      if (page.dataset.house) state.selected = +page.dataset.house;
-      if (state.current === 'strategyCopy') state.copyResults = [];
-      if (state.current === 'irrigation') {
-        state.activeFert = 'overview';
-        usePolicy(data[state.selected - 1].zone);
-      }
-      if (['ai', 'health', 'economy'].includes(state.current)) state.portfolio[state.current] = 'overviewHome';
-      if (state.current === 'environment') state.envTab = 'overviewHome';
-      if (state.current === 'events') state.eventTab = 'overviewHome';
-      if (state.current === 'ventDetail') state.equipmentKind = 'vent';
-      state.message = '';
-      render();
-      window.scrollTo(0, 0);
+      const { page: route, house: selectedHouse } = page.dataset;
+      guardNavigation(page, () => {
+        state.supplyScreenId = null;
+        state.current = route;
+        if (selectedHouse) state.selected = +selectedHouse;
+        if (state.current === 'strategyCopy') state.copyResults = [];
+        if (state.current === 'irrigation') {
+          state.activeFert = 'overview';
+          usePolicy(data[state.selected - 1].zone);
+        }
+        if (['ai', 'health', 'economy'].includes(state.current)) state.portfolio[state.current] = 'overviewHome';
+        if (state.current === 'environment') state.envTab = 'overviewHome';
+        if (state.current === 'events') state.eventTab = 'overviewHome';
+        if (state.current === 'ventDetail') state.equipmentKind = 'vent';
+        state.message = '';
+        render();
+        window.scrollTo(0, 0);
+      });
       return;
     }
 
     const house = e.target.closest('[data-select-house]');
     if (house) {
-      if (!permitLeave()) {
-        deferNavigation(e.target, () => e.target.click());
-        return;
-      }
-      resetDirtyBuffers();
-      state.selected = +house.dataset.selectHouse;
-      if (state.current === 'irrigation') {
-        state.activeFert = 'overview';
-        usePolicy(data[state.selected - 1].zone);
-      }
-      state.message = '';
-      render();
-      document.querySelector(`[data-select-house="${state.selected}"]`)?.focus();
+      const selected = Number(house.dataset.selectHouse);
+      guardNavigation(house, () => {
+        state.selected = selected;
+        if (state.current === 'irrigation') {
+          state.activeFert = 'overview';
+          usePolicy(data[state.selected - 1].zone);
+        }
+        state.message = '';
+        render();
+        document.querySelector(`[data-select-house="${state.selected}"]`)?.focus();
+      });
       return;
     }
 
     const device = e.target.closest('[data-device]');
     if (device) {
-      state.equipmentKind = device.dataset.device;
-      state.current = 'ventDetail';
-      state.message = '';
-      render();
+      const kind = device.dataset.device;
+      guardNavigation(device, () => {
+        state.supplyScreenId = null;
+        state.equipmentKind = kind;
+        state.current = 'ventDetail';
+        state.message = '';
+        render();
+      });
       return;
     }
 
@@ -488,20 +427,18 @@ export function initEvents() {
 
     const tab = e.target.closest('[data-tab]');
     if (tab) {
-      if (!permitLeave()) {
-        deferNavigation(e.target, () => e.target.click());
-        return;
-      }
-      resetDirtyBuffers();
       const { group, tab: key } = tab.dataset;
-      if (group === 'fert') state.activeFert = key;
-      else if (group === 'system') state.activeSettings = key;
-      else if (group === 'environment') state.envTab = key;
-      else if (group === 'event') state.eventTab = key;
-      else state.portfolio[group] = key;
-      state.message = '';
-      render();
-      document.querySelector(`[data-tab="${tab.dataset.tab}"]`)?.focus();
+      guardNavigation(tab, () => {
+        state.supplyScreenId = null;
+        if (group === 'fert') state.activeFert = key;
+        else if (group === 'system') state.activeSettings = key;
+        else if (group === 'environment') state.envTab = key;
+        else if (group === 'event') state.eventTab = key;
+        else state.portfolio[group] = key;
+        state.message = '';
+        render();
+        document.querySelector(`[data-tab="${key}"]`)?.focus();
+      });
       return;
     }
 
@@ -513,7 +450,7 @@ export function initEvents() {
 
     const vSource = e.target.closest('[data-vaction]');
     if (vSource) {
-      handleVAction(vSource);
+      guardNavigation(vSource, () => handleVAction(vSource));
       return;
     }
 
@@ -531,8 +468,7 @@ export function initEvents() {
         state.activeSettings = 'display';
         render();
       };
-      if (state.dirty) deferNavigation(displayTrigger, show);
-      else show();
+      guardNavigation(displayTrigger, show);
       return;
     }
 
@@ -550,7 +486,8 @@ export function initEvents() {
 
     const scoreBack = e.target.closest('[data-score-back]');
     if (scoreBack) {
-      workspaceNavigate(scoreBack.dataset.scoreBack === 'health' ? 17 : 2);
+      const id = scoreBack.dataset.scoreBack === 'health' ? 17 : 2;
+      guardNavigation(scoreBack, () => workspaceNavigate(id));
       return;
     }
 
@@ -562,12 +499,8 @@ export function initEvents() {
 
     const wsScreen = e.target.closest('[data-ws-screen]');
     if (wsScreen) {
-      const go = () => workspaceNavigate(Number(wsScreen.dataset.wsScreen));
-      if (state.dirty) {
-        deferNavigation(wsScreen, go);
-        return;
-      }
-      go();
+      const id = Number(wsScreen.dataset.wsScreen);
+      guardNavigation(wsScreen, () => workspaceNavigate(id));
     }
   });
 
@@ -614,17 +547,12 @@ export function initEvents() {
       return;
     }
     if (el.id === 'timing-channel') {
-      if (!permitLeave()) {
-        const next = el.value;
-        el.value = state.channel;
-        deferNavigation(el, () => {
-          state.channel = next;
-          render();
-        });
-        return;
-      }
-      state.channel = el.value;
-      render();
+      const channel = el.value;
+      el.value = state.channel;
+      guardNavigation(el, () => {
+        state.channel = channel;
+        render();
+      });
       return;
     }
     if (el.form?.id === 'timing' && el.name) state.dirty = true;
@@ -634,32 +562,32 @@ export function initEvents() {
     }
     if (el.form?.id === 'fert-settings' && el.name in state.fertDraft) {
       if (el.name === 'zone') {
-        if (!permitLeave()) {
-          const next = el.value;
-          el.value = state.fertDraft.zone;
-          deferNavigation(el, () => {
-            usePolicy(next);
-            render();
-          });
-          return;
-        }
-        state.dirty = false;
-        usePolicy(el.value);
-      } else {
-        state.dirty = true;
-        state.fertDraft[el.name] = el.type === 'number' ? el.valueAsNumber : el.value;
+        const zone = el.value;
+        el.value = state.fertDraft.zone;
+        guardNavigation(el, () => {
+          usePolicy(zone);
+          render();
+          document.querySelector('#fert-settings [name="zone"]')?.focus();
+        });
+        return;
       }
-      if (['method', 'zone'].includes(el.name)) {
+      state.dirty = true;
+      state.fertDraft[el.name] = el.type === 'number' ? el.valueAsNumber : el.value;
+      if (el.name === 'method') {
         render();
         document.querySelector(`#fert-settings [name="${el.name}"]`)?.focus();
       }
       return;
     }
     if (el.id === 'house') {
-      state.selected = +el.value;
-      state.message = '';
-      render();
-      document.querySelector('#house')?.focus();
+      const selected = Number(el.value);
+      el.value = String(state.selected);
+      guardNavigation(el, () => {
+        state.selected = selected;
+        state.message = '';
+        render();
+        document.querySelector('#house')?.focus();
+      });
       return;
     }
     if (el.id === 'installed') {
@@ -903,6 +831,7 @@ export function initEvents() {
         render();
         return;
       }
+      const destination = state.releaseDeferred;
       const key = scoreKey(group);
       const today = dateToday();
       const active = scoreBasis(group, today);
@@ -965,11 +894,8 @@ export function initEvents() {
           }
           state.versionDrafts = versions;
           addChange('criteria', `${active.version} → ${version} · ${effective}`);
-          const destination = state.releaseDeferred;
           state.releaseDraft = null;
-          state.releaseDeferred = null;
-          if (typeof destination === 'function') destination();
-          else if (destination?.isConnected) destination.click();
+          if (destination) destination();
           else render();
         },
         e.submitter,
@@ -979,6 +905,7 @@ export function initEvents() {
 
     if (form.matches('[data-release-config]')) {
       e.preventDefault();
+      const destination = state.releaseDeferred;
       const id = Number(form.dataset.releaseConfig);
       const key = form.dataset.configKey;
       const output = form.querySelector('output');
@@ -986,11 +913,8 @@ export function initEvents() {
       const edited = Object.fromEntries(new FormData(form));
       const changed = Object.keys(edited).filter((field) => String(old[field] ?? '') !== edited[field]);
       if (!changed.length) {
-        const destination = state.releaseDeferred;
         state.releaseDraft = null;
-        state.releaseDeferred = null;
-        if (typeof destination === 'function') destination();
-        else if (destination?.isConnected) destination.click();
+        if (destination) destination();
         else output.textContent = finalText('변경된 값 없음', 'No changes', 'Изменений нет');
         return;
       }
@@ -1017,11 +941,8 @@ export function initEvents() {
           state.applyHistory[key] = { at: new Date().toISOString(), before: old, after: edited };
           savePreference(STORAGE_KEYS.releaseApplies, state.applyHistory);
           addChange('systemConfig', `${wsTitle(id)} · ${changed.join(', ')}`);
-          const destination = state.releaseDeferred;
           state.releaseDraft = null;
-          state.releaseDeferred = null;
-          if (typeof destination === 'function') destination();
-          else if (destination?.isConnected) destination.click();
+          if (destination) destination();
           else {
             render();
             document.querySelector('[data-release-config] output')?.append(t('saved'));

@@ -75,7 +75,12 @@ export function confirmAction(key, body, accept, source) {
   );
 }
 
-export function deferNavigation(target, replay) {
+export function guardNavigation(target, navigate) {
+  const draft = state.releaseDraft?.isConnected ? state.releaseDraft : null;
+  if (!draft && !state.dirty) {
+    navigate();
+    return;
+  }
   openDialog(
     'editing',
     rows([[t('actionTarget'), name(state.selected)]]),
@@ -85,13 +90,26 @@ export function deferNavigation(target, replay) {
       ['save', 'saveLeave'],
     ],
     (value) => {
-      if (value === 'cancel') {
-        closeDialog();
+      closeDialog(value === 'cancel');
+      if (value === 'cancel') return;
+      if (draft) {
+        if (value === 'discard') {
+          state.releaseDraft = null;
+          draft.reset();
+          guardNavigation(target, navigate);
+        } else {
+          // The synchronous submit handler captures this continuation for its confirmation dialog.
+          state.releaseDeferred = () => guardNavigation(target, navigate);
+          try {
+            draft.requestSubmit();
+          } finally {
+            state.releaseDeferred = null;
+          }
+        }
         return;
       }
       if (value === 'save') {
         const form = document.querySelector('#rules,#fert-settings,#timing');
-        closeDialog(false);
         form?.requestSubmit();
         if (state.dirty) return;
       } else {
@@ -102,7 +120,7 @@ export function deferNavigation(target, replay) {
         state.fertDraft = { ...state.fert };
         state.dirty = false;
       }
-      replay();
+      navigate();
     },
     target,
   );
@@ -464,8 +482,7 @@ export function integrityDialog(key, source, aiIdFn, aiCurrentFn) {
         hooks.render();
         document.querySelector('#view h1')?.focus();
       };
-      if (state.dirty) deferNavigation(source, navigate);
-      else navigate();
+      guardNavigation(source, navigate);
     },
     source,
   );

@@ -36,7 +36,7 @@ farmtos-on-frontend/
 └── scripts/
     ├── main.js                   # 애플리케이션 진입점
     ├── router.js                 # 통합 렌더 파이프라인 및 화면 라우팅
-    ├── events.js                 # 캡처/버블 전역 이벤트 위임
+    ├── events.js                 # 클릭·입력·제출 이벤트 위임
     ├── core/                     # 상태(state), 저장소(storage), 다국어(i18n), 아이콘(icons), 포맷(format), 훅(hooks)
     ├── data/                     # 온실 데이터, 53개 워크스페이스 정의, 무결성 사양, 스코어 기준
     ├── components/               # 공용 UI, SVG 차트, 다이얼로그, 무결성 패널

@@ -61,12 +61,59 @@
     expectScreen('시작 조건', '1동');
     const originalValue = find(fieldSelector).value;
 
+    edit('discard this edit');
     click('.global-alert');
+    choose('cancel');
+    expectScreen('시작 조건', '1동');
+    check(find(fieldSelector).value === 'discard this edit', 'Keep editing lost the draft');
+    click('.global-alert');
+    choose('discard');
     expectScreen('발생 알람', '2동');
     click('[data-integrity="rain"]');
     choose('vAlarm');
     click('[data-vaction="return"]');
     expectScreen('시작 조건', '1동');
+    check(find(fieldSelector).value === originalValue, 'Discard kept an unsaved value');
+
+    edit('retry after quota error');
+    rejectedKey = 'ft-fert07';
+    click('.global-alert');
+    choose('save');
+    expectScreen('시작 조건', '1동');
+    check(find(fieldSelector).value === 'retry after quota error', 'Storage failure lost the draft');
+    check(!values.has('ft-fert07'), 'Failed write changed the saved policy');
+    rejectedKey = null;
+    click('.global-alert');
+    choose('save');
+    expectScreen('발생 알람', '2동');
+    click('[data-vaction="return"]');
+    expectScreen('시작 조건', '1동');
+    check(JSON.parse(values.get('ft-fert07')).A.strategy.startCondition === 'retry after quota error',
+      'Retry did not persist the draft');
+
+    click('.global-alert');
+    click('[data-ws-display]');
+    click('button[data-tab="systemConfig"]');
+    const configField = '[data-release-config="42"] input';
+    edit('discard this config', configField);
+    click('.global-alert');
+    choose('cancel');
+    expectScreen('시스템 가동환경', '2동');
+    check(find(configField).value === 'discard this config', 'Keep editing lost the config');
+    click('.global-alert');
+    choose('discard');
+    expectScreen('발생 알람', '2동');
+    click('[data-vaction="return"]');
+    expectScreen('시스템 가동환경', '2동');
+    check(find(configField).value === '', 'Discard left the config edited');
+    edit('new config', configField);
+    click('.global-alert');
+    choose('save');
+    choose('ok');
+    expectScreen('발생 알람', '2동');
+    click('[data-vaction="return"]');
+    expectScreen('시스템 가동환경', '2동');
+    check(find(configField).value === 'new config', 'Saved config was not restored');
 
     result.textContent = 'PASS';
   } catch (error) {

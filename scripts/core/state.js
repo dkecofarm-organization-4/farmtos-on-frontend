@@ -104,7 +104,6 @@ export const deviceKey = () => `${state.selected}/${state.equipmentKind}`;
 export const timingKey = () => `${state.selected}/vent1/${state.channel}`;
 export const inspection = () => state.fieldRecords[0];
 export const alarmOpen = () => inspection()?.result !== 'fieldClosed';
-export const permitLeave = () => !state.dirty;
 export const supplyZone = () => data[state.selected - 1].zone;
 export const supplyJobs = () =>
   state.runs.filter((job) => job.area === 'fert' && job.zone === supplyZone());
