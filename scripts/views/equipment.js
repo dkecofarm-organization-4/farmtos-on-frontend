@@ -372,7 +372,7 @@ export function ventWorkspace(id, nav) {
   const field =
     state.selected === 2
       ? `<p>${t(alarmOpen() ? 'stillActive' : 'fieldClosed')}</p><p>${t('vRainCheck')}</p>${fieldButton()}${
-          state.vOrigin ? vAction('return', 'vReturn') : ''
+          state.alarmOrigin ? vAction('return', 'vReturn') : ''
         }`
       : `<p>${t('noActive')}</p>`;
 

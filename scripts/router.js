@@ -120,7 +120,7 @@ export function workspaceGroup() {
 export function workspaceId() {
   if (state.current === 'settings') return nativeSettings[state.activeSettings];
   if (state.current === 'environment') return nativeEnv[state.envTab];
-  if (state.current === 'irrigation') return nativeSupply[state.activeFert];
+  if (state.current === 'irrigation') return state.supplyScreenId ?? nativeSupply[state.activeFert];
   if (state.current === 'events') return nativeEvent[state.eventTab];
   if (state.current === 'ventDetail') return nativeDevice[state.equipmentKind];
   if (state.current === 'ai') {
@@ -166,13 +166,7 @@ function renderBase() {
     .map(
       (key) =>
         `<button type="button" data-page="${key}" ${
-          key === state.current ||
-          (key === 'equipment' &&
-            ['schedule', 'ventDetail', 'deviceHistory', 'deviceDirectory', 'strategyCopy', 'ventStrategy'].includes(
-              state.current,
-            ))
-            ? 'aria-current="page"'
-            : ''
+          key === workspaceGroup() ? 'aria-current="page"' : ''
         }>${svg(icons[key])}${t(key)}</button>`,
     )
     .join('');
@@ -180,7 +174,7 @@ function renderBase() {
   document.querySelector('#top').innerHTML = `<div><strong>${t('farm')}</strong><div class="muted demo">${t(
     'demo',
   )}</div></div><div class="actions">
-    <button type="button" class="btn global-alert" data-page="events" data-house="2">${svg('alarm')}${
+    <button type="button" class="btn global-alert" ${alarmOpen() ? 'data-vaction="alert"' : 'data-page="events" data-house="2"'}>${svg('alarm')}${
       alarmOpen() ? `${t('alertCenter')} · ${name(2)}` : t('noActive')
     }</button>
     <button type="button" class="btn" data-page="login">${svg('shield')}${t(
@@ -202,28 +196,14 @@ function renderBase() {
 }
 
 export function render() {
-  // 1. Base app render
-  renderBase();
-
-  // 2. V1 post-render adjustments
-  if (state.current === 'events' || state.current === 'vAlarm') {
-    if (state.vOrigin && state.current === 'events') {
-      document.querySelector('#view').insertAdjacentHTML('afterbegin', vActions(vAction('return', 'vReturn')));
-    }
-  }
-  const alertBtn = document.querySelector('.global-alert');
-  if (alertBtn && alarmOpen()) {
-    alertBtn.removeAttribute('data-page');
-    alertBtn.setAttribute('data-vaction', 'alert');
-  }
   if (!state.installed && ['irrigation', 'vDrain', 'vCycle', 'vPlan'].includes(state.current)) {
     state.current = 'dashboard';
-    renderBase();
   }
-
-  // 3. Workspace-0829 layer & native V1 fallback disclosure
-  const id = state.workspaceReturn || workspaceId();
   const group = workspaceGroup();
+  const inspectingVent = state.current === 'ventDetail' && state.equipmentKind === 'vent';
+  if (state.selected !== 2 || (group !== 'events' && !inspectingVent)) state.alarmOrigin = null;
+  renderBase();
+  const id = workspaceId();
   if (!id || !workspaceGroups[group]) return;
 
   const view = document.querySelector('#view');
@@ -248,6 +228,9 @@ export function render() {
     if (node !== scope) original.append(node);
   }
 
+  if (state.alarmOrigin && state.current === 'events') {
+    view.insertAdjacentHTML('beforeend', vActions(vAction('return', 'vReturn')));
+  }
   view.insertAdjacentHTML('beforeend', workspaceMarkup(id, group));
   insertIntegrityPanel(id);
 
@@ -261,6 +244,7 @@ export function render() {
 }
 
 export function vNavigate(view, tab) {
+  state.supplyScreenId = null;
   state.current = view;
   if (view === 'settings') state.activeSettings = tab;
   if (view === 'events') state.eventTab = tab;
@@ -269,11 +253,36 @@ export function vNavigate(view, tab) {
   window.scrollTo(0, 0);
 }
 
+export function openAlarm(view) {
+  if (!state.alarmOrigin) {
+    state.alarmOrigin = {
+      current: state.current,
+      selected: state.selected,
+      envTab: state.envTab,
+      eventTab: state.eventTab,
+      activeFert: state.activeFert,
+      activeSettings: state.activeSettings,
+      equipmentKind: state.equipmentKind,
+      supplyScreenId: state.supplyScreenId,
+    };
+  }
+  state.selected = 2;
+  vNavigate(view, 'alarmActive');
+  document.querySelector('#workspace-0829 h1, #view h1')?.focus();
+}
+
+export function returnFromAlarm() {
+  if (!state.alarmOrigin) return;
+  Object.assign(state, state.alarmOrigin);
+  state.alarmOrigin = null;
+  render();
+  document.querySelector('#workspace-0829 h1, #view h1')?.focus();
+}
+
 export function workspaceNavigate(id) {
   state.uninstalledNotice = null;
-  if (![35, 36, 37, 38, 52].includes(id)) state.vOrigin = null;
   const entry = (map) => Object.keys(map).find((key) => map[key] === id);
-  state.workspaceReturn = null;
+  state.supplyScreenId = null;
 
   if (workspaceGroups.environment.includes(id)) {
     state.current = 'environment';
@@ -297,7 +306,7 @@ export function workspaceNavigate(id) {
     if (state.current !== 'irrigation') usePolicy(data[state.selected - 1].zone);
     state.current = 'irrigation';
     state.activeFert = entry(nativeSupply) || 'delivery';
-    if (!entry(nativeSupply)) state.workspaceReturn = id;
+    if (!entry(nativeSupply)) state.supplyScreenId = id;
   } else if (entry(nativeEvent)) {
     state.current = 'events';
     state.eventTab = entry(nativeEvent);
@@ -333,3 +342,4 @@ export function workspaceNavigate(id) {
 // Register late-bound hooks for components/views
 hooks.render = render;
 hooks.workspaceNavigate = workspaceNavigate;
+hooks.openAlarm = openAlarm;

@@ -160,7 +160,7 @@ export function vAlarm() {
         fieldButton(),
         vAction('active', 'alarmActive'),
         vAction('history', 'alarmHistory'),
-        vAction('return', 'vReturn', state.vOrigin ? '' : 'disabled'),
+        vAction('return', 'vReturn', state.alarmOrigin ? '' : 'disabled'),
       ),
   );
 }

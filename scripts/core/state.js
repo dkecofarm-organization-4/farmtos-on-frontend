@@ -20,6 +20,8 @@ export const state = {
 
   // Navigation & selection
   current: 'dashboard',
+  alarmOrigin: null,
+  supplyScreenId: null,
   selected: 1,
   message: '',
   activeFert: 'overview',
@@ -80,7 +82,6 @@ export const state = {
 
   // Dialog & V1 states
   activeDialog: null,
-  vOrigin: null,
   vAccountLocked: false,
   vBenchRequested: false,
   vLamp: false,
@@ -92,7 +93,6 @@ export const state = {
   workspaceNotes: readPreference(STORAGE_KEYS.workspaceNotes, {}) || {},
   workspaceSelection: {},
   workspaceFilters: {},
-  workspaceReturn: null,
   uninstalledNotice: null,
   applyHistory: readPreference(STORAGE_KEYS.releaseApplies, {}) || {},
   releaseDraft: null,

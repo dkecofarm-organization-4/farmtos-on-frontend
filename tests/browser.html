@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>FarmTOS browser regression tests</title>
+<body>
+<pre id="test-result">Running…</pre>
+<script type="module">
+  const result = document.querySelector('#test-result');
+  const app = document.createElement('div');
+  document.body.append(app);
+  const fieldSelector = '[name="strategy.startCondition"]';
+
+  function find(selector) {
+    const element = app.querySelector(selector);
+    if (!element) throw new Error(`Missing element: ${selector}`);
+    return element;
+  }
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  function click(selector) {
+    const element = find(selector);
+    check(!element.disabled, `Disabled button: ${selector}`);
+    element.click();
+  }
+  function choose(choice) {
+    click(`dialog[open] button[value="${choice}"]`);
+  }
+  function edit(value, selector = fieldSelector) {
+    const field = find(selector);
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function expectScreen(title, house) {
+    check(find('#workspace-0829 h1').textContent.trim() === title, `Expected screen: ${title}`);
+    check(find('.scope-tag').textContent.includes(house), `Expected house: ${house}`);
+    check(!app.querySelector('dialog[open]'), 'A dialog is still open');
+  }
+
+  try {
+    // Isolate saved preferences, including when opened on an existing demo server.
+    const values = new Map();
+    let rejectedKey = null;
+    Object.defineProperty(window, 'localStorage', { value: {
+      getItem: key => values.get(key) ?? null,
+      setItem(key, value) {
+        if (key === rejectedKey) throw new DOMException('Storage is full', 'QuotaExceededError');
+        values.set(key, value);
+      },
+    } });
+    const shell = await (await fetch('../index.html')).text();
+    app.innerHTML = new DOMParser().parseFromString(shell, 'text/html').body.innerHTML;
+    await import('../scripts/main.js');
+
+    click('#nav [data-page="login"]');
+    click('#control-access');
+    choose('ok');
+    click('#nav [data-page="irrigation"]');
+    click('[data-ws-screen="28"]');
+    click('[data-ws-screen="26"]');
+    expectScreen('시작 조건', '1동');
+    const originalValue = find(fieldSelector).value;
+
+    click('.global-alert');
+    expectScreen('발생 알람', '2동');
+    click('[data-integrity="rain"]');
+    choose('vAlarm');
+    click('[data-vaction="return"]');
+    expectScreen('시작 조건', '1동');
+
+    result.textContent = 'PASS';
+  } catch (error) {
+    result.textContent = `FAIL: ${error.stack}`;
+  } finally {
+    app.remove();
+  }
+</script>
+</body>
+</html>

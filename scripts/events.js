@@ -43,7 +43,7 @@ import { supplyCommand } from './views/irrigation.js';
 import { aiProposals, aiId, aiCurrent, setProposal, aiUpdate } from './views/ai.js';
 import { changeDisplayLanguage } from './views/settings.js';
 import { wsTitle, wsFilteredRows, wsRowsTable } from './views/workspace-shell.js';
-import { render, vNavigate, workspaceNavigate } from './router.js';
+import { render, vNavigate, workspaceNavigate, openAlarm, returnFromAlarm } from './router.js';
 
 function operate(kind, source) {
   if (!state.control || source.disabled) return;
@@ -112,37 +112,14 @@ function handleVAction(source) {
     vNavigate(...redirect[action]);
     return;
   }
-  if (action === 'alert') {
-    if (state.dirty) {
-      deferNavigation(source, () => source.click());
-      return;
-    }
-    if (!state.vOrigin) {
-      state.vOrigin = {
-        current: state.current,
-        selected: state.selected,
-        envTab: state.envTab,
-        eventTab: state.eventTab,
-        activeFert: state.activeFert,
-        activeSettings: state.activeSettings,
-        equipmentKind: state.equipmentKind,
-        workspaceReturn: state.workspaceReturn,
-      };
-    }
-    state.selected = 2;
-    vNavigate('events', 'alarmActive');
+  if (action === 'alert' || action === 'alarm') {
+    const navigate = () => openAlarm(action === 'alert' ? 'events' : 'vAlarm');
+    if (state.dirty) deferNavigation(source, navigate);
+    else navigate();
     return;
   }
-  if (action === 'return' && state.vOrigin) {
-    Object.assign(state, state.vOrigin);
-    state.vOrigin = null;
-    render();
-    document.querySelector('#workspace-0829 h1, #view h1')?.focus();
-    return;
-  }
-  if (action === 'alarm') {
-    state.selected = 2;
-    vNavigate('vAlarm');
+  if (action === 'return' && state.alarmOrigin) {
+    returnFromAlarm();
     return;
   }
   if (action === 'session') {
@@ -357,7 +334,7 @@ export function initEvents() {
     (event) => {
       if (event.target.closest('[data-vaction=alert],[data-vaction=return]')) return;
       if (event.target.closest('[data-page],[data-device],[data-vaction],[data-tab]')) {
-        state.workspaceReturn = null;
+        state.supplyScreenId = null;
       }
     },
     true,
@@ -374,7 +351,6 @@ export function initEvents() {
       resetDirtyBuffers();
       state.current = page.dataset.page;
       if (page.dataset.house) state.selected = +page.dataset.house;
-      if (!['events', 'vAlarm', 'ventDetail'].includes(state.current)) state.vOrigin = null;
       if (state.current === 'strategyCopy') state.copyResults = [];
       if (state.current === 'irrigation') {
         state.activeFert = 'overview';
@@ -550,7 +526,7 @@ export function initEvents() {
     const displayTrigger = e.target.closest('[data-ws-display]');
     if (displayTrigger) {
       const show = () => {
-        state.workspaceReturn = null;
+        state.supplyScreenId = null;
         state.current = 'settings';
         state.activeSettings = 'display';
         render();

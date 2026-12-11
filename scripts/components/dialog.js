@@ -448,30 +448,18 @@ export function integrityDialog(key, source, aiIdFn, aiCurrentFn) {
       closeDialog();
       if (!action) return;
       const navigate = () => {
-        state.workspaceReturn = null;
+        if (choice === 'vAlarm') {
+          hooks.openAlarm('vAlarm');
+          return;
+        }
+        state.supplyScreenId = null;
         if (choice === 'display') {
           state.current = 'settings';
           state.activeSettings = 'display';
-        } else if (choice === 'vAlarm') {
-          if (!state.vOrigin) {
-            state.vOrigin = {
-              current: state.current,
-              selected: state.selected,
-              envTab: state.envTab,
-              eventTab: state.eventTab,
-              activeFert: state.activeFert,
-              activeSettings: state.activeSettings,
-              equipmentKind: state.equipmentKind,
-              workspaceReturn: state.workspaceReturn,
-            };
-          }
-          state.selected = 2;
-          state.current = 'vAlarm';
         } else if (choice === 'vDrain' && !state.installed) {
           return;
         } else {
           state.current = choice;
-          if (!['events', 'vAlarm', 'ventDetail'].includes(choice)) state.vOrigin = null;
         }
         hooks.render();
         document.querySelector('#view h1')?.focus();
