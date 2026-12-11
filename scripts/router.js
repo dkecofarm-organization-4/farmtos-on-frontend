@@ -216,11 +216,10 @@ export function render() {
     'Управление и настройки V1',
   );
   original.append(label);
-  original.open =
-    !!view.querySelector('form,button[data-command]') &&
-    (state.dirty ||
-      state.current === 'ventDetail' ||
-      (['delivery', 'operation'].includes(state.activeFert) && state.current === 'irrigation'));
+  const hasCopyResults = state.current === 'strategyCopy' && state.lastCopyAttempt?.sourceId === state.selected;
+  const showControls = state.dirty || state.current === 'ventDetail' ||
+    (state.current === 'irrigation' && ['delivery', 'operation'].includes(state.activeFert));
+  original.open = hasCopyResults || (showControls && !!view.querySelector('form,button[data-command]'));
 
   const scope = view.firstElementChild;
   const nodes = Array.from(view.childNodes);

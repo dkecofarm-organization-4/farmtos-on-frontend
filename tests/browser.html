@@ -221,10 +221,11 @@
     rejectedKey = destinationKey;
     choose('ok');
     rejectedKey = null;
+    check(find('.ws-native').open, 'Partial copy results were collapsed');
     check(!find(secondHouse).checked, 'Successful destination was selected for retry');
     check(find(thirdHouse).checked, 'Failed destination was lost for the original source');
-    check(find('.ws-native').textContent.includes(t('savedStrategy')), 'Missing successful copy result');
-    check(find('.ws-native').textContent.includes(t('saveFailed')), 'Missing copy failure result');
+    check(find('.ws-native').innerText.includes(t('savedStrategy')), 'Missing successful copy result');
+    check(find('.ws-native').innerText.includes(t('saveFailed')), 'Missing copy failure result');
     openCopyFromHouse(2);
     check(!app.querySelector('#copy-plan input:checked'), 'Copy carried a target over from another source');
     check(!find('.ws-native').textContent.includes(t('copyResult')), 'Copy showed results from another source');
@@ -234,7 +235,8 @@
     click(thirdHouse);
     click(previewCopy);
     choose('ok');
-    check(find('.ws-native').textContent.includes(t('savedStrategy')), 'Completed copy result was hidden');
+    check(find('.ws-native').open, 'Completed copy results were collapsed');
+    check(find('.ws-native').innerText.includes(t('savedStrategy')), 'Completed copy result was hidden');
     check(!find(thirdHouse).checked && values.has(destinationKey), 'Completed copy left an invalid retry state');
 
     result.textContent = 'PASS';
